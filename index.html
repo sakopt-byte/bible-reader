@@ -12,7 +12,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <title>Библия RST+ Скорочтение</title>
-  <style>
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=HLPjgkBI1LPZK50VAVckU7SvgrxzOEclG95ZgbEEfmAZBDsyPV-dXZ2C8s9Q8T_AxhyNLWGSiYa7cAokMWnNwQO-hsk8Lr4FqWJk96sYhPkMpuQuhkVVumlirGArvUEcuN0u5UrbglqIPzKAilmCm-y48v62vscwZMarsB5wpJKcwtWmnNXJcsNEmzIuYLl55jifYY_F-sBWukEVN1H0gmWL3fksWkQX3AFlqvF4eEGDeKyCoGcvz1WCUFoofTG6b762J9MeVdCPiyxN9IY9-eq_csWRTSFM6Mxewbr5u0oYiKcww7kW7-4FgMQ0qlwJL5E5168KrDJP2HEO9fMupI-LMNQM-iug5uMxCWQh9d3eOPRJaFcnSV7WzGTJYNeDR_hpUTPSs1mWItn4miAYrzkm5gFO_WbhYji9QnaipmNYMgRFnSPPBRLuAm58i0zUGC08FI8GRGkmEHQyReWuTOBormhGeZb2S4ZcRoF0tDOwycezH1Z5e7Rz-PvwtK995J5ElHxdaCGNS7IOlD7rk6uViuyzosZFNxant_7S3DfG5RX8Bg7t5RMUVg92WsHU668v-IrabAqx6CWMF_fQk_FzdlMREZfi48bgsAb9CgMlznSh4JXG4eOmD5FrCiH85M2ABJnxFVEri5IakSkr59_WTd2LtJxtLv39Ib4-UhSHGxBMuF7XNK1ce9h07l6OsIR1umP6jDI0qnKHfMfRZgxlaTnhHnDWwuCWU6c-D3-PZPhVjS7968EQXMNWeRt9LN1_l5gGqxbAE2gbTN9U1xSaNqRuJnOdNqPzKGpaBAgdI8n6ZbFS9Fk1GF5LzY1fKVk-WiSB5J8Rt0Axy3NSsu5HD7QjO2kRTIRnnwQ72Fwk5mlsKyMu8H5GTNiwFfOFYfOWidQCgsist3t3MCFmics5gCnUbL-O2PiEyAb1CpfkDaNUCLGsVWGGXoS6cdfG" charset="UTF-8"></script><style>
     :root {
       --bg: #121417;
       --panel: #1A1D22;
@@ -407,6 +407,22 @@
     }
     .ticker-item .vmark { height: 64px; margin: 0 10px 0 2px; }
     .ticker-item .vmark-num { font-size: 17px; margin-left: 6px; }
+    /* Маркер начала главы: двойная фиолетовая линия с вертикальной подписью (отличается от янтарных стихов и сине-зелёных ворот) */
+    .cmark { display: inline-flex; align-items: stretch; flex-shrink: 0; min-height: 88px; margin: 0 10px 0 24px; }
+    .cmark-line {
+      width: 7px; border-left: 2px solid #B49CFF; border-right: 2px solid #B49CFF;
+      filter: drop-shadow(0 0 5px rgba(180, 156, 255, 0.6)); opacity: 0.9;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    }
+    .cmark-lbl {
+      align-self: center; margin-left: 7px; white-space: nowrap;
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      font-size: 12px; font-weight: 800; letter-spacing: 2px; color: #C9B8FF;
+      text-shadow: 0 0 8px rgba(180, 156, 255, 0.55);
+    }
+    .ticker-item .cmark { min-height: 120px; margin: 0 14px 0 4px; }
+    .ticker-item .cmark-lbl { font-size: 16px; letter-spacing: 3px; }
 
     /* --- БЕГУЩАЯ СТРОКА --- */
     #ticker-stream-root { position: absolute; top: 0; left: 0; display: none; }
@@ -436,7 +452,9 @@
     .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     #hud-ref { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #hud-ch-lbl { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    #hud-v-lbl { font-size: 12px; color: var(--verse-bar); margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #hud-v-lbl { font-size: 12px; color: var(--verse-bar); margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #hud-live { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--accent-bright); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #hud-live.idle { color: var(--muted); font-weight: 600; }
 
     /* --- СОВЕТСКИЙ ПРИБОР --- */
     #speed-dock {
@@ -467,6 +485,15 @@
     }
     #ticker-invert-btn svg { width: 21px; height: 21px; display: block; }
     #ticker-invert-btn.active { border-color: var(--accent); background: rgba(212, 163, 89, 0.16); color: var(--accent-bright); }
+
+    /* Тумблер «удержание» (только в режиме «По словам») */
+    #hold-toggle { display: none; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 48px; height: 46px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; flex-shrink: 0; }
+    #hold-toggle .hold-track { position: relative; width: 38px; height: 21px; border-radius: 11px; border: 1.5px solid var(--border); background: #20242C; transition: background 0.15s, border-color 0.15s; }
+    #hold-toggle .hold-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #6B7280; transition: transform 0.15s, background 0.15s; }
+    #hold-toggle .hold-cap { font-size: 9px; font-weight: 800; letter-spacing: 0.6px; line-height: 1; }
+    #hold-toggle.on { color: var(--accent-bright); }
+    #hold-toggle.on .hold-track { border-color: var(--accent); background: rgba(212, 163, 89, 0.18); }
+    #hold-toggle.on .hold-knob { transform: translateX(17px); background: var(--accent-bright); }
 
     #soviet-gauge-btn {
       position: relative;
@@ -535,6 +562,19 @@
     }
     #speed-play-btn svg { width: 22px; height: 22px; display: block; }
     #speed-play-btn.running { border-color: #6B5533; background: linear-gradient(180deg, #C7964D 0%, #9A7134 100%); color: #121417; }
+    #speed-play-btn:disabled { opacity: 0.35; cursor: default; }
+    /* узкие экраны (iPhone SE и т.п.): все кнопки нижнего блока помещаются в одну строку */
+    @media (max-width: 400px) {
+      #speed-dock { gap: 7px; padding-left: calc(env(safe-area-inset-left, 0px) + 8px); padding-right: calc(env(safe-area-inset-right, 0px) + 8px); }
+      #ticker-invert-btn { width: 40px; height: 40px; }
+      #hold-toggle { width: 44px; }
+      #soviet-gauge-btn { gap: 7px; padding: 6px 9px 6px 8px; }
+      .gauge-dial-window { width: 64px; height: 36px; }
+      .gauge-dial-window svg { width: 62px; height: 33px; }
+      .gauge-readout { min-width: 56px; }
+      .gauge-value-box { font-size: 17px; padding: 1px 6px; }
+      #speed-play-btn { width: 44px; height: 44px; }
+    }
 
     /* --- МОДАЛЬНОЕ ОКНО ГРАФИКА --- */
     #plan-modal-backdrop {
@@ -718,6 +758,11 @@
     body.landscape-compact #speed-dock { padding: 5px calc(env(safe-area-inset-right, 0px) + 12px) max(env(safe-area-inset-bottom, 0px), 6px) calc(env(safe-area-inset-left, 0px) + 12px); gap: 10px; }
     body.landscape-compact #ticker-invert-btn { width: 36px; height: 36px; }
     body.landscape-compact #ticker-invert-btn svg { width: 17px; height: 17px; }
+    body.landscape-compact #hold-toggle { width: 44px; height: 36px; gap: 3px; }
+    body.landscape-compact #hold-toggle .hold-track { width: 34px; height: 18px; }
+    body.landscape-compact #hold-toggle .hold-knob { width: 11px; height: 11px; }
+    body.landscape-compact #hold-toggle.on .hold-knob { transform: translateX(16px); }
+    body.landscape-compact #hold-toggle .hold-cap { font-size: 8px; }
     body.landscape-compact #soviet-gauge-btn { height: 42px; padding: 3px 10px 3px 8px; gap: 8px; border-radius: 9px; border-width: 1px; }
     body.landscape-compact .gauge-screw { width: 4px; height: 4px; }
     body.landscape-compact .gauge-dial-window { width: 62px; height: 32px; border-radius: 6px; }
@@ -803,6 +848,7 @@
         </div>
         <div class="hud-section">
           <div class="hud-row">
+            <span id="hud-live" class="idle">Темп — сл/мин</span>
             <span id="hud-v-lbl">Ст. 1 — 0%</span>
           </div>
           <div class="prog-track"><div id="hud-v-fill" class="prog-fill verse-fill"></div></div>
@@ -833,6 +879,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>
         </svg>
+      </button>
+      <button id="hold-toggle" type="button" role="switch" aria-checked="false" aria-label="Режим удержания" title="Удержание вместо тапа: слова бегут, пока держишь палец">
+        <span class="hold-track"><span class="hold-knob"></span></span>
+        <span class="hold-cap">УДЕРЖ.</span>
       </button>
 
       <div id="soviet-gauge-btn" role="button" aria-label="Настроить скорость">
@@ -1005,10 +1055,10 @@
         { day:29, p1:['Лук',3,9,'Лук',12,17], p2:['Лук',12,18,'Лук',23,26], w:['Пс',32,13,'Пс',54,19], ml:'Лук. 3:9 – 23:26', wl:'Пс. 32:13 – 54:19' },
         { day:30, p1:['Лук',23,27,'Ин',8,59], p2:['Ин',9,1,'Ин',20,25], w:['Пс',54,20,'Пс',77,21], ml:'Лук. 23:27 – Ин. 20:25', wl:'Пс. 54:20 – 77:21' },
         { day:31, p1:['Ин',20,26,'Деян',11,27], p2:['Деян',11,28,'Деян',23,29], w:['Пс',77,22,'Пс',102,3], ml:'Ин. 20:26 – Деян. 23:29',wl:'Пс. 77:22 – 102:3' },
-        { day:32, p1:['Деян',23,30,'Рим',11,14], p2:['Рим',11,15,'1Кор',14,23], w:['Пс',102,4,'Пс',118,123], ml:'Деян. 23:30 – 1Кор. 14:23',wl:'Пс. 102:4 – 118:123' },
-        { day:33, p1:['1Кор',14,24,'Гал',5,1], p2:['Гал',5,2,'2Фес',2,9], w:['Пс',118,124,'Прит',3,7], ml:'1Кор. 14:24 – 2Фес. 2:9',wl:'Пс. 118:124 – Прит. 3:7' },
-        { day:34, p1:['2Фес',2,10,'Евр',10,37], p2:['Евр',10,38,'1Ин',4,18], w:['Прит',3,8,'Прит',18,19], ml:'2Фес. 2:10 – 1Ин. 4:18', wl:'Прит. 3:8 – 18:19' },
-        { day:35, p1:['1Ин',4,19,'Откр',17,9], p2:['Откр',17,10,'Откр',22,21], w:['Прит',18,20,'Еккл',12,14],ml:'1Ин. 4:19 – Откр. 22:21',wl:'Прит. 18:20 – Еккл. 12:14' }
+        { day:32, p1:['Деян',23,30,'1Ин',1,3], p2:['1Ин',1,4,'Рим',11,28], w:['Пс',102,4,'Пс',118,123], ml:'Деян. 23:30 – Рим. 11:28', wl:'Пс. 102:4 – 118:123' },
+        { day:33, p1:['Рим',11,29,'1Кор',14,38], p2:['1Кор',14,39,'Гал',5,18], w:['Пс',118,124,'Прит',3,7], ml:'Рим. 11:29 – Гал. 5:18', wl:'Пс. 118:124 – Прит. 3:7' },
+        { day:34, p1:['Гал',5,19,'2Фес',3,5], p2:['2Фес',3,6,'Евр',11,10], w:['Прит',3,8,'Прит',18,19], ml:'Гал. 5:19 – Евр. 11:10', wl:'Прит. 3:8 – 18:19' },
+        { day:35, p1:['Евр',11,11,'Откр',17,9], p2:['Откр',17,10,'Откр',22,21], w:['Прит',18,20,'Еккл',12,14], ml:'Евр. 11:11 – Откр. 22:21', wl:'Прит. 18:20 – Еккл. 12:14' }
       ];
 
       const READING_PLAN_20 = [
@@ -1030,8 +1080,8 @@
         { day:16, p:[['Ион',4,9,'Зах',4,9],['Зах',4,9,'Мат',6,8],['Мат',6,8,'Мат',18,3],['Мат',18,3,'Мат',27,55]], ml:'Ион. 4:9 – Мат. 27:55', sub:'4 подхода: Ион 4:9 • Зах 4:9 • Мат 6:8 • 18:3' },
         { day:17, p:[['Мат',27,55,'Мар',10,44],['Мар',10,44,'Лук',5,2],['Лук',5,2,'Лук',12,52],['Лук',12,52,'Лук',23,36]], ml:'Мат. 27:55 – Лук. 23:36', sub:'4 подхода: Мат 27:55 • Мар 10:44 • Лук 5:2 • 12:52' },
         { day:18, p:[['Лук',23,36,'Ин',8,42],['Ин',8,42,'Ин',19,24],['Ин',19,24,'Деян',10,2],['Деян',10,2,'Деян',21,11]], ml:'Лук. 23:36 – Деян. 21:11', sub:'4 подхода: Лук 23:36 • Ин 8:42 • 19:24 • Деян 10:2' },
-        { day:19, p:[['Деян',21,11,'Рим',7,3],['Рим',7,3,'1Кор',8,13],['1Кор',8,13,'2Кор',11,1],['2Кор',11,1,'Флп',4,15]], ml:'Деян. 21:11 – Флп. 4:15', sub:'4 подхода: Деян 21:11 • Рим 7:3 • 1Кор 8:13 • 2Кор 11:1' },
-        { day:20, p:[['Флп',4,15,'Тит',3,4],['Тит',3,4,'1Пет',1,5],['1Пет',1,5,'Откр',4,2],['Откр',4,2,'Откр',22,21]], ml:'Флп. 4:15 – Откр. 22:21', sub:'4 подхода: Флп 4:15 • Тит 3:4 • 1Пет 1:5 • Откр 4:2' }
+        { day:19, p:[['Деян',21,11,'1Пет',3,1],['1Пет',3,1,'Рим',6,15],['Рим',6,15,'1Кор',8,1],['1Кор',8,1,'2Кор',10,7]], ml:'Деян. 21:11 – 2Кор. 10:7', sub:'4 подхода: Деян 21:11 • 1Пет 3:1 • Рим 6:15 • 1Кор 8:1' },
+        { day:20, p:[['2Кор',10,7,'Флп',4,1],['Флп',4,1,'Тит',2,3],['Тит',2,3,'Откр',4,2],['Откр',4,2,'Откр',22,21]], ml:'2Кор. 10:7 – Откр. 22:21', sub:'4 подхода: 2Кор 10:7 • Флп 4:1 • Тит 2:3 • Откр 4:2' }
       ];
 
       let READING_PLAN_365_STRAIGHT = [];
@@ -1039,6 +1089,15 @@
       let yearlyPlansBuilt = false;
 
       let booksOrder = [], booksNames = {}, bibleData = {};
+      // Классический синодальный порядок Нового Завета: Евангелия, Деяния, соборные послания, послания Павла, Откровение.
+      const CANON_NT_IDS = [470, 480, 490, 500, 510, 660, 670, 680, 690, 700, 710, 720, 520, 530, 540, 550, 560, 570, 580, 590, 600, 610, 620, 630, 640, 650, 730];
+      function canonicalBookOrder(ids) {
+        const present = new Set(ids);
+        const ot = ids.filter((b) => b < 470);
+        const nt = CANON_NT_IDS.filter((b) => present.has(b));
+        const rest = ids.filter((b) => b >= 470 && !CANON_NT_IDS.includes(b));
+        return ot.concat(nt, rest);
+      }
       let bookChaptersSorted = {}, chapterVersesSorted = {};
       let verseWordsCache = new Map();
 
@@ -1054,7 +1113,8 @@
       let canvasZoom = 1.0, canvasPanX = 0, canvasPanY = 0;
 
       let wordsWpm = 250, wordsAutoRunning = false, wordsLastTime = 0, wordsAccum = 0;
-      let tickerWpm = 220, tickerAutoRunning = false, tickerInverted = false;
+      let wordsHoldMode = false, wordsHoldDir = 0;   // тумблер «удержание»: слова бегут, пока палец на экране
+      let tickerWpm = 220, tickerAutoRunning = false, tickerInverted = false, wordsInverted = false;
       let manualTickerDir = 0, keyTickerDir = 0;
       let tickerItems = [], tickerScrollX = 0, tickerTotalWidth = 0, tickerAvgWordPx = 135, tickerLastTime = 0;
       let tickerStartGateEl = null, tickerEndGateEl = null, tickerStartGateW = 0, tickerEndGateW = 0;
@@ -1101,6 +1161,7 @@
 
       const elSpeedDock = document.getElementById('speed-dock');
       const elTickerInvertBtn = document.getElementById('ticker-invert-btn');
+      const elHoldToggle = document.getElementById('hold-toggle');
       const elSovietGaugeBtn = document.getElementById('soviet-gauge-btn');
       const elGaugeNeedle = document.getElementById('gauge-needle-group');
       const elGaugeWpmVal = document.getElementById('gauge-wpm-val');
@@ -1494,7 +1555,7 @@
         if (!booksOrder.length) return;
         try {
           localStorage.setItem(STATE_KEY, JSON.stringify({
-            mode: displayMode, wordsWpm, tickerWpm, tickerInverted,
+            mode: displayMode, wordsWpm, tickerWpm, tickerInverted, wordsInverted, wordsHold: wordsHoldMode,
             book: currentBook, chapter: currentChapter, verse: currentVerse, wordIdx: currentWordIdx, blockIdx: currentBlockIdx,
             plan: planActive ? { type: planType, day: planDayNum, sec: planActiveSectionId } : null
           }));
@@ -1508,6 +1569,8 @@
         wordsWpm = clampWpm(s.wordsWpm, wordsWpm);
         tickerWpm = clampWpm(s.tickerWpm, tickerWpm);
         tickerInverted = !!s.tickerInverted;
+        wordsInverted = !!s.wordsInverted;
+        wordsHoldMode = !!s.wordsHold;
         if (['WORDS', 'BLOCKS', 'TICKER', 'VERSES', 'CHAPTERS'].includes(s.mode)) displayMode = s.mode;
         if (s.plan && planMarkIds(s.plan.type) && Number.isInteger(s.plan.day) && s.plan.day >= 1 && s.plan.day <= planTotalDays(s.plan.type)) {
           activatePlanDay(s.plan.type, s.plan.day);
@@ -1566,6 +1629,18 @@
         fillEl.style.setProperty('--n', String(n));
       }
 
+      function getChapterTag(b, c, v) {
+        const vl = chapterVersesSorted[b] && chapterVersesSorted[b][c];
+        if (!vl || vl[0] !== v) return '';
+        const cl = bookChaptersSorted[b] || [];
+        return cl[0] === c ? (String(booksNames[b] || '').toUpperCase() + ' · ' + c) : ('ГЛАВА ' + c);
+      }
+      function createChapterMark(text) {
+        const m = document.createElement('span');
+        m.className = 'cmark';
+        m.innerHTML = '<span class="cmark-line"></span><span class="cmark-lbl">' + escapeHtml(text) + '</span>';
+        return m;
+      }
       function createVerseMark(num) {
         const m = document.createElement('span');
         m.className = 'vmark';
@@ -1877,6 +1952,47 @@
         closeCustomCreator();
         renderPlanDaysList();
       }
+
+      /* ===== ЖИВОЙ СЧЁТЧИК СКОРОСТИ ЧТЕНИЯ (слов/мин) ===== */
+      const METER_WINDOW_MS = 6000, METER_IDLE_MS = 2500;
+      let meterEvents = [], meterPrev = null, meterShown = null;
+      function meterReset() { meterEvents = []; meterPrev = null; meterShown = null; }
+      function meterTick() {
+        const cur = { bi: booksOrder.indexOf(currentBook), c: currentChapter, passed: (chapterWordOffsets[currentVerse] || 0) + currentWordIdx };
+        const now = performance.now();
+        if (meterPrev) {
+          let d;
+          if (meterPrev.bi === cur.bi && meterPrev.c === cur.c) d = cur.passed - meterPrev.passed;
+          else d = (cur.bi > meterPrev.bi || (cur.bi === meterPrev.bi && cur.c > meterPrev.c)) ? 1 : -1;
+          if (d >= 1 && d <= 4) meterEvents.push({ t: now, n: d });
+          else if (d > 4 || d < -4) meterEvents = [];   // прыжок по тексту (выбор стиха/графика) — не чтение
+        }
+        meterPrev = cur;
+      }
+      function meterValue(now) {
+        while (meterEvents.length && now - meterEvents[0].t > METER_WINDOW_MS) meterEvents.shift();
+        if (meterEvents.length < 3) return null;
+        const first = meterEvents[0], last = meterEvents[meterEvents.length - 1];
+        if (now - last.t > METER_IDLE_MS) return null;
+        const dt = last.t - first.t;
+        if (dt < 500) return null;
+        let words = 0;
+        for (let i = 1; i < meterEvents.length; i++) words += meterEvents[i].n;
+        return (words / dt) * 60000;
+      }
+      function renderMeter() {
+        if (displayMode !== 'WORDS' && displayMode !== 'TICKER') return;
+        const el = document.getElementById('hud-live');
+        if (!el) return;
+        const v = meterValue(performance.now());
+        if (v === null) { meterShown = null; el.textContent = 'Темп — сл/мин'; el.classList.add('idle'); }
+        else {
+          meterShown = meterShown === null ? v : meterShown * 0.55 + v * 0.45;
+          el.textContent = 'Темп ' + Math.round(meterShown) + ' сл/мин';
+          el.classList.remove('idle');
+        }
+      }
+      setInterval(renderMeter, 300);
 
       function renderPlanSectionBar() {
         if (!planActive || planSections.length <= 1) { elPlanSectionBar.style.display = 'none'; elPlanSectionBar.innerHTML = ''; return; }
@@ -2331,6 +2447,8 @@
         if (pos.wIdx === 0) {
           const subLbl = getSubBoundaryLabelAt(pos.b, pos.c, pos.v);
           if (subLbl) span.appendChild(createNeonGateEl('mid', subLbl));
+          const ctg = getChapterTag(pos.b, pos.c, pos.v);
+          if (ctg) span.appendChild(createChapterMark(ctg));
           span.appendChild(createVerseMark(String(pos.v)));
         }
         span.appendChild(document.createTextNode(pos.text));
@@ -2438,7 +2556,7 @@
       function isActiveAutoRunning() { return displayMode === 'WORDS' ? wordsAutoRunning : tickerAutoRunning; }
 
       function toggleActiveAutoRunning() {
-        if (displayMode === 'WORDS') { wordsAutoRunning = !wordsAutoRunning; wordsAccum = 0; wordsLastTime = performance.now(); }
+        if (displayMode === 'WORDS') { if (wordsHoldMode) return; wordsAutoRunning = !wordsAutoRunning; wordsAccum = 0; wordsLastTime = performance.now(); }
         else if (displayMode === 'TICKER') { tickerAutoRunning = !tickerAutoRunning; }
         updateSovietGaugeUI(); updateStatusBar();
       }
@@ -2448,8 +2566,12 @@
         elGaugeWpmVal.textContent = String(wpm);
         const deg = -82 + ((wpm - SPEED_MIN_WPM) / (SPEED_MAX_WPM - SPEED_MIN_WPM)) * 164;
         elGaugeNeedle.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
-        elTickerInvertBtn.style.display = displayMode === 'TICKER' ? 'inline-flex' : 'none';
-        elTickerInvertBtn.classList.toggle('active', tickerInverted);
+        elTickerInvertBtn.style.display = (displayMode === 'TICKER' || displayMode === 'WORDS') ? 'inline-flex' : 'none';
+        elTickerInvertBtn.classList.toggle('active', displayMode === 'WORDS' ? wordsInverted : tickerInverted);
+        elHoldToggle.style.display = displayMode === 'WORDS' ? 'inline-flex' : 'none';
+        elHoldToggle.classList.toggle('on', wordsHoldMode);
+        elHoldToggle.setAttribute('aria-checked', wordsHoldMode ? 'true' : 'false');
+        elSpeedPlayBtn.disabled = displayMode === 'WORDS' && wordsHoldMode;
         elSpeedPlayBtn.innerHTML = running ? SVG_PAUSE : SVG_PLAY;
         elSpeedPlayBtn.classList.toggle('running', running);
         scheduleSaveState();
@@ -2503,7 +2625,18 @@
       elIosBackdrop.addEventListener('click', (e) => { if (e.target === elIosBackdrop) closeIosSpeedPicker(); });
       elIosConfirmBtn.addEventListener('click', () => { setActiveSpeedWpm(rulerTempWpm); updateSovietGaugeUI(); updateStatusBar(); closeIosSpeedPicker(); });
       elSpeedPlayBtn.addEventListener('click', toggleActiveAutoRunning);
-      elTickerInvertBtn.addEventListener('click', () => { tickerInverted = !tickerInverted; updateSovietGaugeUI(); updateStatusBar(); });
+      function startWordsHold(isRight) {
+        wordsHoldDir = (isRight !== wordsInverted) ? 1 : -1;
+        wordsAccum = 60.0 / Math.max(10, wordsWpm);   // первый шаг сразу, дальше — с выбранной скоростью
+        wordsLastTime = performance.now();
+      }
+      elHoldToggle.addEventListener('click', () => {
+        wordsHoldMode = !wordsHoldMode;
+        wordsHoldDir = 0;
+        if (wordsHoldMode) wordsAutoRunning = false;
+        updateSovietGaugeUI(); updateStatusBar();
+      });
+      elTickerInvertBtn.addEventListener('click', () => { if (displayMode === 'WORDS') wordsInverted = !wordsInverted; else tickerInverted = !tickerInverted; updateSovietGaugeUI(); updateStatusBar(); });
 
       function getPlanShortTag() {
         if (!planActive) return '';
@@ -2512,6 +2645,7 @@
       }
 
       function updateProgressBars() {
+        if (displayMode === 'WORDS' || displayMode === 'TICKER') meterTick(); else meterReset();
         const bookTitle = booksNames[currentBook] || 'Книга', pTag = getPlanShortTag();
         if (displayMode === 'BLOCKS') {
           elBlockProgBox.style.display = 'flex';
@@ -2557,7 +2691,7 @@
         const left = [], right = [];
         let lb = currentBook, lc = currentChapter, lv = currentVerse, lwIdx = currentWordIdx - 1, lWords = currentWords, hitStart = false;
         while (left.length < radius) {
-          if (lwIdx >= 0) { left.push({ text: lWords[lwIdx], vtag: lwIdx === 0 ? String(lv) : '', subGate: lwIdx === 0 ? getSubBoundaryLabelAt(lb, lc, lv) : '' }); lwIdx--; }
+          if (lwIdx >= 0) { left.push({ text: lWords[lwIdx], ctag: lwIdx === 0 ? getChapterTag(lb, lc, lv) : '', vtag: lwIdx === 0 ? String(lv) : '', subGate: lwIdx === 0 ? getSubBoundaryLabelAt(lb, lc, lv) : '' }); lwIdx--; }
           else { const prev = getPrevVerseRef(lb, lc, lv); if (!prev) { hitStart = true; break; } lb = prev.b; lc = prev.c; lv = prev.v; lWords = getVerseWordsCached(lb, lc, lv); lwIdx = lWords.length - 1; }
         }
         if (!hitStart && lwIdx < 0 && !getPrevVerseRef(lb, lc, lv)) hitStart = true;
@@ -2565,12 +2699,12 @@
 
         let rb = currentBook, rc = currentChapter, rv = currentVerse, rwIdx = currentWordIdx + 1, rWords = currentWords, hitEnd = false;
         while (right.length < radius) {
-          if (rwIdx < rWords.length) { right.push({ text: rWords[rwIdx], vtag: rwIdx === 0 ? String(rv) : '', subGate: rwIdx === 0 ? getSubBoundaryLabelAt(rb, rc, rv) : '' }); rwIdx++; }
+          if (rwIdx < rWords.length) { right.push({ text: rWords[rwIdx], ctag: rwIdx === 0 ? getChapterTag(rb, rc, rv) : '', vtag: rwIdx === 0 ? String(rv) : '', subGate: rwIdx === 0 ? getSubBoundaryLabelAt(rb, rc, rv) : '' }); rwIdx++; }
           else { const next = getNextVerseRef(rb, rc, rv); if (!next) { hitEnd = true; break; } rb = next.b; rc = next.c; rv = next.v; rWords = getVerseWordsCached(rb, rc, rv); rwIdx = 0; }
         }
         if (!hitEnd && rwIdx >= rWords.length && !getNextVerseRef(rb, rc, rv)) hitEnd = true;
 
-        return { left, active: currentWords[currentWordIdx] || '—', activeVtag: currentWordIdx === 0 ? String(currentVerse) : '', activeSubGate: currentWordIdx === 0 ? getSubBoundaryLabelAt(currentBook, currentChapter, currentVerse) : '', right, hitStart, hitEnd };
+        return { left, active: currentWords[currentWordIdx] || '—', activeCtag: currentWordIdx === 0 ? getChapterTag(currentBook, currentChapter, currentVerse) : '', activeVtag: currentWordIdx === 0 ? String(currentVerse) : '', activeSubGate: currentWordIdx === 0 ? getSubBoundaryLabelAt(currentBook, currentChapter, currentVerse) : '', right, hitStart, hitEnd };
       }
 
       function renderContinuousWordStream() {
@@ -2578,14 +2712,17 @@
         if (planActive && win.hitStart) frag.appendChild(createNeonGateEl('start', ''));
         win.left.forEach((item) => {
           if (item.subGate) frag.appendChild(createNeonGateEl('mid', item.subGate));
+          if (item.ctag) frag.appendChild(createChapterMark(item.ctag));
           if (item.vtag) frag.appendChild(createVerseMark(item.vtag));
           const s = document.createElement('span'); s.className = 'stream-word read'; s.textContent = item.text; frag.appendChild(s);
         });
         if (win.activeSubGate) frag.appendChild(createNeonGateEl('mid', win.activeSubGate));
+        if (win.activeCtag) frag.appendChild(createChapterMark(win.activeCtag));
         if (win.activeVtag) frag.appendChild(createVerseMark(win.activeVtag));
         const activeEl = document.createElement('span'); activeEl.className = 'stream-word active'; activeEl.textContent = win.active; frag.appendChild(activeEl);
         win.right.forEach((item) => {
           if (item.subGate) frag.appendChild(createNeonGateEl('mid', item.subGate));
+          if (item.ctag) frag.appendChild(createChapterMark(item.ctag));
           if (item.vtag) frag.appendChild(createVerseMark(item.vtag));
           const s = document.createElement('span'); s.className = 'stream-word next'; s.textContent = item.text; frag.appendChild(s);
         });
@@ -2597,7 +2734,7 @@
       function updateStatusBar() {
         const zoomPct = Math.round(canvasZoom * 100), pTag = getPlanShortTag(), info = pTag ? (pTag + ' • ') : '';
         if (displayMode === 'BLOCKS') elStatusBar.textContent = info + 'Блок ' + (currentBlockIdx + 1) + '/' + currentBlocks.length + ' (Ст. ' + currentVerse + ') • Зум ' + zoomPct + '%';
-        else if (displayMode === 'WORDS') elStatusBar.textContent = info + (wordsAutoRunning ? ('Авто ' + wordsWpm + ' сл/мин') : ('Тап слева/справа (' + wordsWpm + ' сл/мин)')) + ' • Зум ' + zoomPct + '%';
+        else if (displayMode === 'WORDS') elStatusBar.textContent = info + (wordsAutoRunning ? ('Авто ' + wordsWpm + ' сл/мин') : ((wordsHoldMode ? ('Удержание' + (wordsInverted ? ' ⇄' : '')) : (wordsInverted ? 'Инверсия ⇄' : 'Тап слева/справа')) + ' (' + wordsWpm + ' сл/мин)')) + ' • Зум ' + zoomPct + '%';
         else if (displayMode === 'TICKER') elStatusBar.textContent = info + (tickerAutoRunning ? ('Авто ' + tickerWpm + ' сл/мин') : ((tickerInverted ? 'Инверсия ⇄' : 'Справа → / Слева ←') + ' (' + tickerWpm + ' сл/мин)')) + ' • Зум ' + zoomPct + '%';
         else if (displayMode === 'VERSES') elStatusBar.textContent = info + 'Стих ' + currentVerse + ' • Зум ' + zoomPct + '%';
         else elStatusBar.textContent = info + 'Глава ' + currentChapter + ' • Свайп вверх/вниз';
@@ -2703,7 +2840,7 @@
       }
 
       function triggerTapFlash(side) {
-        if (displayMode === 'TICKER') return;
+        if (displayMode === 'TICKER' || displayMode === 'WORDS') return;
         const el = side === 'right' ? elFlashRight : elFlashLeft;
         el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 140);
       }
@@ -2720,8 +2857,9 @@
           const rect = elWorkspace.getBoundingClientRect();
           singleStartX = e.touches[0].clientX; singleStartY = e.touches[0].clientY; singleStartTime = performance.now();
           if (displayMode === 'TICKER') manualTickerDir = getTickerDirForSide((e.touches[0].clientX - rect.left) >= rect.width * 0.5);
+          else if (displayMode === 'WORDS' && wordsHoldMode) startWordsHold((e.touches[0].clientX - rect.left) >= rect.width * 0.5);
         } else if (e.touches.length === 2) {
-          wasMultiTouch = true; manualTickerDir = 0;
+          wasMultiTouch = true; manualTickerDir = 0; wordsHoldDir = 0;
           const t0 = e.touches[0], t1 = e.touches[1], rect = elWorkspace.getBoundingClientRect();
           pinchPrevDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
           pinchPrevMidX = ((t0.clientX + t1.clientX) * 0.5) - rect.left;
@@ -2733,7 +2871,7 @@
         if (isInteractiveTarget(e.target)) return;
         e.preventDefault();
         if (e.touches.length === 2) {
-          wasMultiTouch = true; manualTickerDir = 0;
+          wasMultiTouch = true; manualTickerDir = 0; wordsHoldDir = 0;
           const t0 = e.touches[0], t1 = e.touches[1], rect = elWorkspace.getBoundingClientRect();
           const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
           const midX = ((t0.clientX + t1.clientX) * 0.5) - rect.left, midY = ((t0.clientY + t1.clientY) * 0.5) - rect.top;
@@ -2751,20 +2889,21 @@
         if (isInteractiveTarget(e.target)) return;
         e.preventDefault();
         if (e.touches.length === 0) {
-          manualTickerDir = 0;
-          if (!wasMultiTouch && displayMode !== 'TICKER') {
+          manualTickerDir = 0; wordsHoldDir = 0;
+          if (!wasMultiTouch && displayMode !== 'TICKER' && !(displayMode === 'WORDS' && wordsHoldMode)) {
             const t = e.changedTouches[0];
             if (Math.hypot(t.clientX - singleStartX, t.clientY - singleStartY) < 24 && (performance.now() - singleStartTime) < 450) {
               const rect = elWorkspace.getBoundingClientRect();
-              if ((t.clientX - rect.left) >= rect.width * 0.5) { triggerTapFlash('right'); stepForward(); }
-              else { triggerTapFlash('left'); stepBackward(); }
+              const tapRight = (t.clientX - rect.left) >= rect.width * 0.5;
+              triggerTapFlash(tapRight ? 'right' : 'left');
+              if (tapRight !== (displayMode === 'WORDS' && wordsInverted)) stepForward(); else stepBackward();
             }
           }
           wasMultiTouch = false; pinchPrevDist = 0;
         }
       }, { passive: false });
 
-      elWorkspace.addEventListener('touchcancel', () => { manualTickerDir = 0; wasMultiTouch = false; pinchPrevDist = 0; });
+      elWorkspace.addEventListener('touchcancel', () => { manualTickerDir = 0; wordsHoldDir = 0; wasMultiTouch = false; pinchPrevDist = 0; });
 
       let mousePanning = false, mousePrevX = 0, mousePrevY = 0;
       elWorkspace.addEventListener('wheel', (e) => {
@@ -2784,29 +2923,35 @@
           manualTickerDir = getTickerDirForSide((e.clientX - rect.left) >= rect.width * 0.5);
           return;
         }
+        if (displayMode === 'WORDS' && wordsHoldMode && e.button === 0) {
+          const rectW = elWorkspace.getBoundingClientRect();
+          startWordsHold((e.clientX - rectW.left) >= rectW.width * 0.5);
+          return;
+        }
         mousePanning = true; mousePrevX = e.clientX; mousePrevY = e.clientY;
       });
       window.addEventListener('mousemove', (e) => { if (!mousePanning) return; canvasPanX += e.clientX - mousePrevX; canvasPanY += e.clientY - mousePrevY; mousePrevX = e.clientX; mousePrevY = e.clientY; applyCamera(); });
-      window.addEventListener('mouseup', () => { mousePanning = false; manualTickerDir = 0; });
+      window.addEventListener('mouseup', () => { mousePanning = false; manualTickerDir = 0; wordsHoldDir = 0; });
 
       window.addEventListener('keydown', (e) => {
         if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
         if (e.code === 'Space' && (displayMode === 'WORDS' || displayMode === 'TICKER')) { e.preventDefault(); toggleActiveAutoRunning(); }
-        else if (e.code === 'ArrowRight') { e.preventDefault(); if (displayMode === 'TICKER') keyTickerDir = getTickerDirForSide(true); else stepForward(); }
-        else if (e.code === 'ArrowLeft') { e.preventDefault(); if (displayMode === 'TICKER') keyTickerDir = getTickerDirForSide(false); else stepBackward(); }
+        else if (e.code === 'ArrowRight') { e.preventDefault(); if (displayMode === 'TICKER') keyTickerDir = getTickerDirForSide(true); else if (displayMode === 'WORDS' && wordsInverted) stepBackward(); else stepForward(); }
+        else if (e.code === 'ArrowLeft') { e.preventDefault(); if (displayMode === 'TICKER') keyTickerDir = getTickerDirForSide(false); else if (displayMode === 'WORDS' && wordsInverted) stepForward(); else stepBackward(); }
         else if (e.code === 'KeyR' && !e.ctrlKey && displayMode !== 'CHAPTERS') { e.preventDefault(); centerCamera(true); }
       });
       window.addEventListener('keyup', (e) => { if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') keyTickerDir = 0; });
 
       function mainAnimLoop(now) {
-        if (displayMode === 'WORDS' && wordsAutoRunning) {
+        if (displayMode === 'WORDS' && (wordsAutoRunning || wordsHoldDir !== 0)) {
           if (!wordsLastTime) wordsLastTime = now;
           wordsAccum += Math.min(0.1, (now - wordsLastTime) / 1000);
           wordsLastTime = now;
           const interval = 60.0 / Math.max(10, wordsWpm);
           if (wordsAccum >= interval) {
             wordsAccum -= interval;
-            if (!stepForward()) { wordsAutoRunning = false; updateSovietGaugeUI(); updateStatusBar(); }
+            if (wordsHoldDir !== 0) { if (!(wordsHoldDir > 0 ? stepForward() : stepBackward())) wordsHoldDir = 0; }
+            else if (!stepForward()) { wordsAutoRunning = false; updateSovietGaugeUI(); updateStatusBar(); }
           }
         } else wordsLastTime = now;
 
@@ -2932,7 +3077,7 @@
           const resp = await fetch('./bible.json');
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
           const data = await resp.json();
-          booksOrder = (data.order || []).map(Number).sort((a, z) => a - z);
+          booksOrder = canonicalBookOrder((data.order || []).map(Number).sort((a, z) => a - z));
           booksNames = data.books || {};
           bibleData = data.verses || {};
           buildNavigationIndex();
