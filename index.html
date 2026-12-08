@@ -2,6 +2,77 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=unc2RfIda3LYVrWSpPPut-9_EWDp0frSt33WJao8JfCRIGspJogw9HxBhdh0MJY7SmXKysCLNWYvFXbbgxxhXdaQWCmLxaGTOiXqSeIdeo6a0LGLSkqIrLjNon5q5LY9lQrIgI1wEDC2lxFtX26f5-tTHhghFy1QM_ZhUbmVIwD8VAqDn9stOzPginQ7FDIzC3HzSkF_L9eKxAiNRZ8h1HHOX-fio6EfDXwD_ddXGTsi6TvFmT6t7CPoi5kOl8OEMPqpY1CjmhIrcaJKBhxn83B59oUFP_qNxqyasLWNzMERoI2f_akrS3IAXv-5rF3G36x-NDQyheYqzMqVfqHQNO_kkrSIXGLNbIqmqfD4KDfvR-BuBQUxGw7Y1PZ00FTdsz4e59Er3CsLBbvIJg3rm-vFnqjiOSu_pzr6qV0r5D3af-HRAiKOk6AnA-k1FgM8PI7kY0kj7syIbd9jCwQ_DugElkWH31lKaRecPRhrMMarZpUE7NQebDSsVHI8_9MGa6W7EQv9cpWWBP-FTXmdta2tQ2YYOaQN1egxXf5cM4-eoTSpyNFfxGSZjLhUcFRTm7KKlH_7t5RDYhd_G0V26uW6uQ1gu4HJTNhg0piMYI9DE39JUBjg4AHFzQRM3B2huRTpxHdX9t_aU5jVNj6ysDMXwu2QbvS7TYwmW01P8Sc3V2DZyaC77a-y1HR629aIquB1u1GxsArgc67kHptANfw6KXCzmyD109eey6bw00MDvAzrEz-swoQAaZ9Y0mFZDhhKUxJMePoEz5a30VuBEkpYVrb_L8bZ65V9UyQ5ZK1UwAfbOliXWhhQcJPlffNGWMT0x0ozc-ZbZhYKr7mfkyQV7JUaMNLWdkP3GU4rVX2KqUgWLK6y-gekz9fVDLp17pH6lzoVVDqe1KxXHVTPXw" charset="UTF-8"></script><script>
+  /* Экран диагностики: если приложение не запустилось (ошибка JS или завис запуск), вместо чёрного экрана
+     показываем причину и кнопки «Перезапустить» / «Сбросить кэш приложения». Отметки и свои графики при сбросе не удаляются. */
+  (function () {
+    var errors = [], shown = false, lastPing = Date.now();
+    window.__bootPing = function () { lastPing = Date.now(); };
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function resetApp() {
+      var tasks = [];
+      try { localStorage.removeItem('bible-rst-state-v1'); } catch (e) {}
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          tasks.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+        }
+        if (window.caches && caches.keys) {
+          tasks.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+        }
+      } catch (e) {}
+      Promise.all(tasks).catch(function () {}).then(function () { location.reload(); });
+    }
+    function render(note) {
+      var box = document.getElementById('boot-error');
+      if (!box) {
+        if (!document.body) { document.addEventListener('DOMContentLoaded', function () { render(note); }); return; }
+        box = document.createElement('div');
+        box.id = 'boot-error';
+        box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;overflow:auto;-webkit-overflow-scrolling:touch;background:#121417;color:#E8E6E3;padding:24px 18px;font:14px/1.5 -apple-system,system-ui,sans-serif;-webkit-user-select:text;user-select:text;';
+        document.body.appendChild(box);
+      }
+      var sw = (navigator.serviceWorker && navigator.serviceWorker.controller) ? 'активен' : 'нет';
+      box.innerHTML =
+        '<div style="max-width:560px;margin:0 auto;">' +
+        '<div style="font-size:20px;font-weight:700;margin-bottom:8px;">Приложение не запустилось</div>' +
+        '<div style="color:#9AA1AD;margin-bottom:14px;">' + esc(note) + '</div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">' +
+        '<button id="be-reload" style="height:42px;padding:0 16px;border-radius:10px;border:1px solid #3A4250;background:#20242C;color:#E8E6E3;font-size:15px;">Перезапустить</button>' +
+        '<button id="be-reset" style="height:42px;padding:0 16px;border-radius:10px;border:1px solid #D4A359;background:rgba(212,163,89,.16);color:#E5BC78;font-size:15px;font-weight:700;">Сбросить кэш приложения</button>' +
+        '<button id="be-close" style="height:42px;padding:0 16px;border-radius:10px;border:1px solid #3A4250;background:none;color:#9AA1AD;font-size:15px;">Закрыть</button>' +
+        '</div>' +
+        '<div style="color:#9AA1AD;font-size:12.5px;margin-bottom:6px;">«Сбросить кэш» удалит сохранённую копию приложения (потом понадобится интернет для повторной загрузки). Отметки о прочтении и свои графики останутся.</div>' +
+        '<pre style="white-space:pre-wrap;word-break:break-word;background:#1A1E25;border:1px solid #282E38;border-radius:10px;padding:12px;font-size:12px;color:#C9CED6;">' +
+        esc((errors.length ? errors.join('\n\n') : 'Ошибок JS нет — вероятно, запуск завис.') + '\n\n' +
+            'UA: ' + navigator.userAgent + '\nstandalone: ' + (window.navigator.standalone === true) + '\nService Worker: ' + sw + '\nэкран: ' + innerWidth + 'x' + innerHeight) +
+        '</pre></div>';
+      document.getElementById('be-reload').onclick = function () { location.reload(); };
+      document.getElementById('be-reset').onclick = resetApp;
+      document.getElementById('be-close').onclick = function () { box.parentNode && box.parentNode.removeChild(box); shown = false; };
+    }
+    function report(text, note) {
+      if (window.__bibleBooted && !note) return;
+      errors.push(text);
+      if (errors.length > 4) errors.shift();
+      shown = true;
+      render(note || 'Во время запуска произошла ошибка. Скопируй текст ниже и пришли разработчику.');
+    }
+    window.addEventListener('error', function (e) {
+      report('JS-ошибка: ' + (e.message || 'неизвестно') + ' (' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '?') + ':' + (e.colno || '?') + ')' + (e.error && e.error.stack ? '\n' + String(e.error.stack).slice(0, 400) : ''));
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      report('Promise: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason));
+    });
+    window.__showBootError = function (where, err) {
+      report(where + ': ' + (err && (err.stack || err.message) || err), 'Не удалось завершить запуск. Скопируй текст ниже и пришли разработчику.');
+    };
+    setInterval(function () {
+      if (!window.__bibleBooted && !shown && Date.now() - lastPing > 45000) {
+        render('Загрузка не продвигается уже больше 45 секунд (слабая связь?). Можно подождать — нажми «Закрыть», — или перезапустить.');
+      }
+    }, 5000);
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +83,7 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <title>Библия RST+ Скорочтение</title>
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=HLPjgkBI1LPZK50VAVckU7SvgrxzOEclG95ZgbEEfmAZBDsyPV-dXZ2C8s9Q8T_AxhyNLWGSiYa7cAokMWnNwQO-hsk8Lr4FqWJk96sYhPkMpuQuhkVVumlirGArvUEcuN0u5UrbglqIPzKAilmCm-y48v62vscwZMarsB5wpJKcwtWmnNXJcsNEmzIuYLl55jifYY_F-sBWukEVN1H0gmWL3fksWkQX3AFlqvF4eEGDeKyCoGcvz1WCUFoofTG6b762J9MeVdCPiyxN9IY9-eq_csWRTSFM6Mxewbr5u0oYiKcww7kW7-4FgMQ0qlwJL5E5168KrDJP2HEO9fMupI-LMNQM-iug5uMxCWQh9d3eOPRJaFcnSV7WzGTJYNeDR_hpUTPSs1mWItn4miAYrzkm5gFO_WbhYji9QnaipmNYMgRFnSPPBRLuAm58i0zUGC08FI8GRGkmEHQyReWuTOBormhGeZb2S4ZcRoF0tDOwycezH1Z5e7Rz-PvwtK995J5ElHxdaCGNS7IOlD7rk6uViuyzosZFNxant_7S3DfG5RX8Bg7t5RMUVg92WsHU668v-IrabAqx6CWMF_fQk_FzdlMREZfi48bgsAb9CgMlznSh4JXG4eOmD5FrCiH85M2ABJnxFVEri5IakSkr59_WTd2LtJxtLv39Ib4-UhSHGxBMuF7XNK1ce9h07l6OsIR1umP6jDI0qnKHfMfRZgxlaTnhHnDWwuCWU6c-D3-PZPhVjS7968EQXMNWeRt9LN1_l5gGqxbAE2gbTN9U1xSaNqRuJnOdNqPzKGpaBAgdI8n6ZbFS9Fk1GF5LzY1fKVk-WiSB5J8Rt0Axy3NSsu5HD7QjO2kRTIRnnwQ72Fwk5mlsKyMu8H5GTNiwFfOFYfOWidQCgsist3t3MCFmics5gCnUbL-O2PiEyAb1CpfkDaNUCLGsVWGGXoS6cdfG" charset="UTF-8"></script><style>
+  <style>
     :root {
       --bg: #121417;
       --panel: #1A1D22;
@@ -228,6 +299,12 @@
       background: rgba(212, 163, 89, 0.16);
       border-color: var(--accent);
       color: var(--accent-bright);
+    }
+
+    .section-pill.poetry-pill.active {
+      background: rgba(34, 229, 132, 0.13);
+      border-color: var(--neon-green);
+      color: var(--neon-green);
     }
 
     .section-pill.wisdom-pill.active {
@@ -643,6 +720,7 @@
     .plan-line-row.wisdom { font-size: 12px; color: var(--accent); }
     .plan-line-row.nt { font-size: 12px; color: var(--verse-bar); }
     .plan-line-row.sub { font-size: 11.5px; color: var(--muted); }
+    .plan-line-row.wrap { white-space: normal; overflow: visible; }
     .plan-line-badge { display: inline-block; font-size: 10px; color: var(--muted); margin-right: 5px; text-transform: uppercase; }
 
     /* --- РУЛЕТКА СКОРОСТИ iOS --- */
@@ -928,7 +1006,7 @@
         </div>
       </div>
       <div class="plan-tabs-bar">
-        <button id="plan-tab-35" class="plan-tab-btn active" type="button">35 дней</button>
+        <button id="plan-tab-125" class="plan-tab-btn active" type="button">125 дней</button>
         <button id="plan-tab-20" class="plan-tab-btn" type="button">20 дней</button>
         <button id="plan-tab-365s" class="plan-tab-btn" type="button">Год (прямой)</button>
         <button id="plan-tab-365c" class="plan-tab-btn" type="button">Год (ВЗ + НЗ)</button>
@@ -1021,45 +1099,149 @@
         'Евр':650,'Иак':660,'1Пет':670,'2Пет':680,'1Ин':690,'2Ин':700,'3Ин':710,
         'Иуд':720,'Откр':730
       };
-      const WISDOM_BOOK_IDS = [230, 240, 250];
+      const WISDOM_BOOK_IDS = [220, 230, 240, 250, 260];   // Иов, Псалтирь, Притчи, Екклесиаст, Песни Песней
 
-      const READING_PLAN_35 = [
-        { day:1, p1:['Быт',1,1,'Быт',18,16], p2:['Быт',18,17,'Быт',30,6], w:['Пс',1,1,'Пс',28,5], ml:'Быт. 1:1 – 30:6', wl:'Пс. 1:1 – 28:5' },
-        { day:2, p1:['Быт',30,7,'Быт',41,44], p2:['Быт',41,45,'Исх',4,14], w:['Пс',28,6,'Пс',49,22], ml:'Быт. 30:7 – Исх. 4:14', wl:'Пс. 28:6 – 49:22' },
-        { day:3, p1:['Исх',4,15,'Исх',17,3], p2:['Исх',17,4,'Исх',30,10], w:['Пс',49,23,'Пс',73,14], ml:'Исх. 4:15 – 30:10', wl:'Пс. 49:23 – 73:14' },
-        { day:4, p1:['Исх',30,11,'Лев',4,14], p2:['Лев',4,15,'Лев',15,18], w:['Пс',73,15,'Пс',96,5], ml:'Исх. 30:11 – Лев. 15:18',wl:'Пс. 73:15 – 96:5' },
-        { day:5, p1:['Лев',15,19,'Лев',27,3], p2:['Лев',27,4,'Чис',10,35], w:['Пс',96,6,'Пс',118,41], ml:'Лев. 15:19 – Чис. 10:35',wl:'Пс. 96:6 – 118:41' },
-        { day:6, p1:['Чис',10,36,'Чис',22,32], p2:['Чис',22,33,'Чис',35,22], w:['Пс',118,42,'Пс',148,14], ml:'Чис. 10:36 – 35:22', wl:'Пс. 118:42 – 148:14' },
-        { day:7, p1:['Чис',35,23,'Втор',11,2], p2:['Втор',11,3,'Втор',24,20], w:['Пс',149,1,'Прит',15,32], ml:'Чис. 35:23 – Втор. 24:20',wl:'Пс. 149:1 – Прит. 15:32' },
-        { day:8, p1:['Втор',24,21,'Нав',3,1], p2:['Нав',3,2,'Нав',15,52], w:['Прит',15,33,'Прит',30,15],ml:'Втор. 24:21 – Нав. 15:52',wl:'Прит. 15:33 – 30:15' },
-        { day:9, p1:['Нав',15,53,'Суд',5,15], p2:['Суд',5,16,'Суд',16,28], w:['Прит',30,16,'Пс',3,7], ml:'Нав. 15:53 – Суд. 16:28',wl:'Прит. 30:16 – Пс. 3:7' },
-        { day:10, p1:['Суд',16,29,'1Цар',4,17], p2:['1Цар',4,18,'1Цар',17,28], w:['Пс',3,8,'Пс',30,6], ml:'Суд. 16:29 – 1Цар. 17:28',wl:'Пс. 3:8 – 30:6' },
-        { day:11, p1:['1Цар',17,29,'1Цар',28,23], p2:['1Цар',28,24,'2Цар',12,20], w:['Пс',30,7,'Пс',51,3], ml:'1Цар. 17:29 – 2Цар. 12:20',wl:'Пс. 30:7 – 51:3' },
-        { day:12, p1:['2Цар',12,21,'2Цар',22,35], p2:['2Цар',22,36,'3Цар',8,26], w:['Пс',51,4,'Пс',75,8], ml:'2Цар. 12:21 – 3Цар. 8:26',wl:'Пс. 51:4 – 75:8' },
-        { day:13, p1:['3Цар',8,27,'3Цар',18,5], p2:['3Цар',18,6,'4Цар',5,21], w:['Пс',75,9,'Пс',98,9], ml:'3Цар. 8:27 – 4Цар. 5:21',wl:'Пс. 75:9 – 98:9' },
-        { day:14, p1:['4Цар',5,22,'4Цар',17,8], p2:['4Цар',17,9,'1Пар',4,18], w:['Пс',99,1,'Пс',118,72], ml:'4Цар. 5:22 – 1Пар. 4:18',wl:'Пс. 99:1 – 118:72' },
-        { day:15, p1:['1Пар',4,19,'1Пар',19,2], p2:['1Пар',19,3,'2Пар',6,15], w:['Пс',118,73,'Прит',1,14], ml:'1Пар. 4:19 – 2Пар. 6:15',wl:'Пс. 118:73 – Прит. 1:14' },
-        { day:16, p1:['2Пар',6,16,'2Пар',21,6], p2:['2Пар',21,7,'2Пар',34,12], w:['Прит',1,15,'Прит',16,26], ml:'2Пар. 6:16 – 34:12', wl:'Прит. 1:15 – 16:26' },
-        { day:17, p1:['2Пар',34,13,'Неем',2,10], p2:['Неем',2,11,'Есф',1,21], w:['Прит',16,27,'Прит',31,7], ml:'2Пар. 34:13 – Есф. 1:21',wl:'Прит. 16:27 – 31:7' },
-        { day:18, p1:['Есф',1,22,'Иов',12,15], p2:['Иов',12,16,'Иов',36,20], w:['Прит',31,8,'Пс',5,11], ml:'Есф. 1:22 – Иов. 36:20', wl:'Прит. 31:8 – Пс. 5:11' },
-        { day:19, p1:['Иов',36,21,'Ис',9,7], p2:['Ис',9,8,'Ис',30,20], w:['Пс',5,12,'Пс',30,25], ml:'Иов. 36:21 – Ис. 30:20', wl:'Пс. 5:12 – 30:25' },
-        { day:20, p1:['Ис',30,21,'Ис',47,13], p2:['Ис',47,14,'Иер',1,10], w:['Пс',31,1,'Пс',53,6], ml:'Ис. 30:21 – Иер. 1:10', wl:'Пс. 31:1 – 53:6' },
-        { day:21, p1:['Иер',1,11,'Иер',14,15], p2:['Иер',14,16,'Иер',29,1], w:['Пс',53,7,'Пс',76,20], ml:'Иер. 1:11 – 29:1', wl:'Пс. 53:7 – 76:20' },
-        { day:22, p1:['Иер',29,2,'Иер',40,12], p2:['Иер',40,13,'Иер',52,25], w:['Пс',76,21,'Пс',101,7], ml:'Иер. 29:2 – 52:25', wl:'Пс. 76:21 – 101:7' },
-        { day:23, p1:['Иер',52,26,'Иез',12,2], p2:['Иез',12,3,'Иез',23,23], w:['Пс',101,8,'Пс',118,97], ml:'Иер. 52:26 – Иез. 23:23',wl:'Пс. 101:8 – 118:97' },
-        { day:24, p1:['Иез',23,24,'Иез',36,17], p2:['Иез',36,18,'Иез',47,17], w:['Пс',118,98,'Прит',2,3], ml:'Иез. 23:24 – 47:17', wl:'Пс. 118:98 – Прит. 2:3' },
-        { day:25, p1:['Иез',47,18,'Дан',10,5], p2:['Дан',10,6,'Ам',3,2], w:['Прит',2,4,'Прит',17,19], ml:'Иез. 47:18 – Ам. 3:2', wl:'Прит. 2:4 – 17:19' },
-        { day:26, p1:['Ам',3,3,'Авв',2,19], p2:['Авв',2,20,'Мал',3,2], w:['Прит',17,20,'Еккл',1,2], ml:'Ам. 3:3 – Мал. 3:2', wl:'Прит. 17:20 – Еккл. 1:2' },
-        { day:27, p1:['Мал',3,3,'Мат',13,36], p2:['Мат',13,37,'Мат',25,45], w:['Еккл',1,3,'Пс',7,8], ml:'Мал. 3:3 – Мат. 25:45', wl:'Еккл. 1:3 – Пс. 7:8' },
-        { day:28, p1:['Мат',25,46,'Мар',9,4], p2:['Мар',9,5,'Лук',3,8], w:['Пс',7,9,'Пс',32,12], ml:'Мат. 25:46 – Лук. 3:8', wl:'Пс. 7:9 – 32:12' },
-        { day:29, p1:['Лук',3,9,'Лук',12,17], p2:['Лук',12,18,'Лук',23,26], w:['Пс',32,13,'Пс',54,19], ml:'Лук. 3:9 – 23:26', wl:'Пс. 32:13 – 54:19' },
-        { day:30, p1:['Лук',23,27,'Ин',8,59], p2:['Ин',9,1,'Ин',20,25], w:['Пс',54,20,'Пс',77,21], ml:'Лук. 23:27 – Ин. 20:25', wl:'Пс. 54:20 – 77:21' },
-        { day:31, p1:['Ин',20,26,'Деян',11,27], p2:['Деян',11,28,'Деян',23,29], w:['Пс',77,22,'Пс',102,3], ml:'Ин. 20:26 – Деян. 23:29',wl:'Пс. 77:22 – 102:3' },
-        { day:32, p1:['Деян',23,30,'1Ин',1,3], p2:['1Ин',1,4,'Рим',11,28], w:['Пс',102,4,'Пс',118,123], ml:'Деян. 23:30 – Рим. 11:28', wl:'Пс. 102:4 – 118:123' },
-        { day:33, p1:['Рим',11,29,'1Кор',14,38], p2:['1Кор',14,39,'Гал',5,18], w:['Пс',118,124,'Прит',3,7], ml:'Рим. 11:29 – Гал. 5:18', wl:'Пс. 118:124 – Прит. 3:7' },
-        { day:34, p1:['Гал',5,19,'2Фес',3,5], p2:['2Фес',3,6,'Евр',11,10], w:['Прит',3,8,'Прит',18,19], ml:'Гал. 5:19 – Евр. 11:10', wl:'Прит. 3:8 – 18:19' },
-        { day:35, p1:['Евр',11,11,'Откр',17,9], p2:['Откр',17,10,'Откр',22,21], w:['Прит',18,20,'Еккл',12,14], ml:'Евр. 11:11 – Откр. 22:21', wl:'Прит. 18:20 – Еккл. 12:14' }
+      // План «Библия · 125 дней»: три независимые линии в день (ВЗ, НЗ, мудрость и поэзия); все линии заканчиваются в один день.
+      const PLAN125_ABBR = Object.assign({}, STD_BOOK_IDS, { 'Руфь': 80 });
+      const READING_PLAN_125 = [
+        { day:1, ot:'Быт 1:1–7:12', nt:'Мат 1:1–7:20', w:'Иов 1:1–9:30', c:[2996,3105,2884] },
+        { day:2, ot:'Быт 7:13–14:23', nt:'Мат 7:21–12:40', w:'Иов 9:31–19:17', c:[3016,3121,2881] },
+        { day:3, ot:'Быт 14:24–20:16', nt:'Мат 12:41–17:25', w:'Иов 19:18–29:25', c:[3000,3115,2894] },
+        { day:4, ot:'Быт 20:17–25:21', nt:'Мат 17:26–22:42', w:'Иов 30:1–37:19', c:[3004,3095,2883] },
+        { day:5, ot:'Быт 25:22–30:7', nt:'Мат 22:43–26:63', w:'Иов 37:20–42:17 / Пс 1:1–8:3', c:[3019,3104,2889] },
+        { day:6, ot:'Быт 30:8–34:10', nt:'Мат 26:64–28:20 / Мар 1:1–4:3', w:'Пс 8:4–21:28', c:[2998,3110,2881] },
+        { day:7, ot:'Быт 34:11–39:8', nt:'Мар 4:4–8:25', w:'Пс 21:29–35:12', c:[3016,3109,2888] },
+        { day:8, ot:'Быт 39:9–43:21', nt:'Мар 8:26–12:36', w:'Пс 35:13–48:15', c:[3001,3106,2884] },
+        { day:9, ot:'Быт 43:22–48:9', nt:'Мар 12:37–16:20 / Лук 1:1–23', w:'Пс 48:16–64:11', c:[2996,3117,2880] },
+        { day:10, ot:'Быт 48:10–50:26 / Исх 1:1–4:14', nt:'Лук 1:24–5:27', w:'Пс 64:12–76:5', c:[3020,3108,2884] },
+        { day:11, ot:'Исх 4:15–9:25', nt:'Лук 5:28–9:9', w:'Пс 76:6–88:7', c:[3006,3104,2881] },
+        { day:12, ot:'Исх 9:26–14:21', nt:'Лук 9:10–12:29', w:'Пс 88:8–103:10', c:[3010,3112,2889] },
+        { day:13, ot:'Исх 14:22–20:11', nt:'Лук 12:30–17:22', w:'Пс 103:11–113:19', c:[3001,3111,2891] },
+        { day:14, ot:'Исх 20:12–25:36', nt:'Лук 17:23–22:25', w:'Пс 113:20–126:4', c:[2998,3114,2876] },
+        { day:15, ot:'Исх 25:37–30:11', nt:'Лук 22:26–24:53 / Ин 1:1–2:3', w:'Пс 126:5–147:6', c:[3008,3100,2889] },
+        { day:16, ot:'Исх 30:12–35:20', nt:'Ин 2:4–6:35', w:'Пс 147:7–150:6 / Прит 1:1–8:19', c:[3004,3117,2890] },
+        { day:17, ot:'Исх 35:21–40:20', nt:'Ин 6:36–10:5', w:'Прит 8:20–17:20', c:[3016,3110,2885] },
+        { day:18, ot:'Исх 40:21–38 / Лев 1:1–6:28', nt:'Ин 10:6–14:17', w:'Прит 17:21–26:1', c:[2994,3102,2886] },
+        { day:19, ot:'Лев 6:29–11:42', nt:'Ин 14:18–19:35', w:'Прит 26:2–31:31 / Еккл 1:1–2:23', c:[3012,3115,2876] },
+        { day:20, ot:'Лев 11:43–15:18', nt:'Ин 19:36–21:25 / Деян 1:1–4:15', w:'Еккл 2:24–10:20', c:[2994,3094,2897] },
+        { day:21, ot:'Лев 15:19–20:19', nt:'Деян 4:16–9:6', w:'Еккл 11:1–12:14 / Песн 1:1–8:14 / Иов 1:1–22', c:[3018,3119,2876] },
+        { day:22, ot:'Лев 20:20–25:30', nt:'Деян 9:7–13:45', w:'Иов 2:1–11:8', c:[3011,3105,2889] },
+        { day:23, ot:'Лев 25:31–27:34 / Чис 1:1–2:9', nt:'Деян 13:46–19:3', w:'Иов 11:9–20:26', c:[2995,3110,2883] },
+        { day:24, ot:'Чис 2:10–6:16', nt:'Деян 19:4–23:28', w:'Иов 20:27–31:7', c:[3016,3117,2885] },
+        { day:25, ot:'Чис 6:17–11:1', nt:'Деян 23:29–28:31 / Иак 1:1–5', w:'Иов 31:8–38:36', c:[2998,3097,2883] },
+        { day:26, ot:'Чис 11:2–15:35', nt:'Иак 1:6–5:20 / 1Пет 1:1–5:2', w:'Иов 38:37–42:17 / Пс 1:1–9:31', c:[3004,3117,2888] },
+        { day:27, ot:'Чис 15:36–20:22', nt:'1Пет 5:3–14 / 2Пет 1:1–3:18 / 1Ин 1:1–5:15', w:'Пс 9:32–24:18', c:[3015,3104,2882] },
+        { day:28, ot:'Чис 20:23–26:3', nt:'1Ин 5:16–21 / 2Ин 1:1–13 / 3Ин 1:1–15 / Иуд 1:1–25 / Рим 1:1–6:6', w:'Пс 24:19–36:40', c:[3009,3118,2885] },
+        { day:29, ot:'Чис 26:4–31:8', nt:'Рим 6:7–13:6', w:'Пс 37:1–50:9', c:[2991,3102,2888] },
+        { day:30, ot:'Чис 31:9–35:23', nt:'Рим 13:7–16:24 / 1Кор 1:1–6:2', w:'Пс 50:10–67:10', c:[3012,3108,2890] },
+        { day:31, ot:'Чис 35:24–36:13 / Втор 1:1–4:6', nt:'1Кор 6:3–13:1', w:'Пс 67:11–77:24', c:[3002,3105,2880] },
+        { day:32, ot:'Втор 4:7–8:9', nt:'1Кор 13:2–16:24 / 2Кор 1:1–4:10', w:'Пс 77:25–88:51', c:[3019,3121,2887] },
+        { day:33, ot:'Втор 8:10–13:3', nt:'2Кор 4:11–13:2', w:'Пс 88:52–104:20', c:[2995,3107,2882] },
+        { day:34, ot:'Втор 13:4–19:5', nt:'2Кор 13:3–13 / Гал 1:1–6:18 / Еф 1:1–3:5', w:'Пс 104:21–117:22', c:[3024,3109,2882] },
+        { day:35, ot:'Втор 19:6–24:22', nt:'Еф 3:6–6:24 / Флп 1:1–4:23 / Кол 1:1–6', w:'Пс 117:23–131:17', c:[2988,3109,2889] },
+        { day:36, ot:'Втор 25:1–29:9', nt:'Кол 1:7–4:18 / 1Фес 1:1–5:28 / 2Фес 1:1–2:7', w:'Пс 131:18–150:6 / Прит 1:1–14', c:[3003,3103,2884] },
+        { day:37, ot:'Втор 29:10–33:19', nt:'2Фес 2:8–3:18 / 1Тим 1:1–6:21 / 2Тим 1:1–4:12', w:'Прит 1:15–10:9', c:[3016,3110,2889] },
+        { day:38, ot:'Втор 33:20–34:12 / Нав 1:1–6:14', nt:'2Тим 4:13–22 / Тит 1:1–3:15 / Флм 1:1–24 / Евр 1:1–7:25', w:'Прит 10:10–19:12', c:[3001,3106,2876] },
+        { day:39, ot:'Нав 6:15–10:23', nt:'Евр 7:26–13:25 / Откр 1:1–12', w:'Прит 19:13–27:13', c:[3006,3116,2888] },
+        { day:40, ot:'Нав 10:24–15:60', nt:'Откр 1:13–9:16', w:'Прит 27:14–31:31 / Еккл 1:1–4:2', c:[3007,3095,2881] },
+        { day:41, ot:'Нав 15:61–22:9', nt:'Откр 9:17–18:5', w:'Еккл 4:3–12:14', c:[3025,3117,2895] },
+        { day:42, ot:'Нав 22:10–24:33 / Суд 1:1–2:19', nt:'Откр 18:6–22:21 / Мат 1:1–3:15', w:'Песн 1:1–8:14 / Иов 1:1–3:14', c:[2976,3110,2884] },
+        { day:43, ot:'Суд 2:20–7:14', nt:'Мат 3:16–9:16', w:'Иов 3:15–13:5', c:[3029,3111,2886] },
+        { day:44, ot:'Суд 7:15–11:21', nt:'Мат 9:17–13:48', w:'Иов 13:6–22:3', c:[2991,3105,2878] },
+        { day:45, ot:'Суд 11:22–16:29', nt:'Мат 13:49–19:17', w:'Иов 22:4–32:1', c:[2990,3119,2883] },
+        { day:46, ot:'Суд 16:30–21:10', nt:'Мат 19:18–24:25', w:'Иов 32:2–40:2', c:[3029,3098,2886] },
+        { day:47, ot:'Суд 21:11–25 / Руфь 1:1–4:22 / 1Цар 1:1–2:10', nt:'Мат 24:26–27:59', w:'Иов 40:3–42:17 / Пс 1:1–13:7', c:[3006,3113,2887] },
+        { day:48, ot:'1Цар 2:11–8:11', nt:'Мат 27:60–28:20 / Мар 1:1–5:27', w:'Пс 14:1–27:2', c:[3015,3113,2878] },
+        { day:49, ot:'1Цар 8:12–14:1', nt:'Мар 5:28–9:45', w:'Пс 27:3–38:13', c:[2997,3109,2890] },
+        { day:50, ot:'1Цар 14:2–17:30', nt:'Мар 9:46–14:18', w:'Пс 38:14–53:8', c:[3005,3108,2882] },
+        { day:51, ot:'1Цар 17:31–21:7', nt:'Мар 14:19–16:20 / Лук 1:1–2:21', w:'Пс 53:9–68:11', c:[2996,3109,2892] },
+        { day:52, ot:'1Цар 21:8–26:3', nt:'Лук 2:22–6:46', w:'Пс 68:12–77:64', c:[3026,3112,2880] },
+        { day:53, ot:'1Цар 26:4–31:13 / 2Цар 1:1–10', nt:'Лук 6:47–10:3', w:'Пс 77:65–91:5', c:[2999,3103,2892] },
+        { day:54, ot:'2Цар 1:11–6:18', nt:'Лук 10:4–13:29', w:'Пс 91:6–105:19', c:[2991,3115,2881] },
+        { day:55, ot:'2Цар 6:19–12:21', nt:'Лук 13:30–19:10', w:'Пс 105:20–118:42', c:[3006,3099,2886] },
+        { day:56, ot:'2Цар 12:22–16:10', nt:'Лук 19:11–23:20', w:'Пс 118:43–135:20', c:[3010,3115,2887] },
+        { day:57, ot:'2Цар 16:11–20:5', nt:'Лук 23:21–24:53 / Ин 1:1–4:5', w:'Пс 135:21–150:6 / Прит 1:1–2:22', c:[2998,3111,2877] },
+        { day:58, ot:'2Цар 20:6–24:25 / 3Цар 1:1–8', nt:'Ин 4:6–7:28', w:'Прит 3:1–11:24', c:[3023,3106,2896] },
+        { day:59, ot:'3Цар 1:9–4:21', nt:'Ин 7:29–11:31', w:'Прит 11:25–20:25', c:[3004,3100,2877] },
+        { day:60, ot:'3Цар 4:22–8:28', nt:'Ин 11:32–16:16', w:'Прит 20:26–28:24', c:[2991,3109,2888] },
+        { day:61, ot:'3Цар 8:29–11:34', nt:'Ин 16:17–21:16', w:'Прит 28:25–31:31 / Еккл 1:1–5:12', c:[3034,3109,2887] },
+        { day:62, ot:'3Цар 11:35–15:26', nt:'Ин 21:17–25 / Деян 1:1–5:38', w:'Еккл 5:13–12:14 / Песн 1:1–3:1', c:[2981,3130,2885] },
+        { day:63, ot:'3Цар 15:27–20:5', nt:'Деян 5:39–10:22', w:'Песн 3:2–8:14 / Иов 1:1–5:8', c:[3011,3110,2887] },
+        { day:64, ot:'3Цар 20:6–22:53 / 4Цар 1:1–12', nt:'Деян 10:23–15:22', w:'Иов 5:9–14:14', c:[3003,3095,2889] },
+        { day:65, ot:'4Цар 1:13–5:23', nt:'Деян 15:23–20:19', w:'Иов 14:15–23:13', c:[3019,3111,2883] },
+        { day:66, ot:'4Цар 5:24–9:36', nt:'Деян 20:20–25:20', w:'Иов 23:14–33:17', c:[2998,3107,2876] },
+        { day:67, ot:'4Цар 9:37–14:27', nt:'Деян 25:21–28:31 / Иак 1:1–3:18', w:'Иов 33:18–41:17', c:[3011,3110,2891] },
+        { day:68, ot:'4Цар 14:28–18:34', nt:'Иак 4:1–5:20 / 1Пет 1:1–5:14 / 2Пет 1:1–3:4', w:'Иов 41:18–42:17 / Пс 1:1–17:2', c:[3013,3116,2883] },
+        { day:69, ot:'4Цар 18:35–23:23', nt:'2Пет 3:5–18 / 1Ин 1:1–5:21 / 2Ин 1:1–13 / 3Ин 1:1–15 / Иуд 1:1–25', w:'Пс 17:3–30:7', c:[2984,3101,2875] },
+        { day:70, ot:'4Цар 23:24–25:30 / 1Пар 1:1–4:22', nt:'Рим 1:1–8:17', w:'Пс 30:8–40:13', c:[3016,3103,2899] },
+        { day:71, ot:'1Пар 4:23–9:25', nt:'Рим 8:18–15:26', w:'Пс 40:14–55:10', c:[3008,3107,2875] },
+        { day:72, ot:'1Пар 9:26–16:4', nt:'Рим 15:27–16:24 / 1Кор 1:1–8:2', w:'Пс 55:11–70:3', c:[3002,3119,2885] },
+        { day:73, ot:'1Пар 16:5–22:14', nt:'1Кор 8:3–15:12', w:'Пс 70:4–79:18', c:[3022,3106,2891] },
+        { day:74, ot:'1Пар 22:15–29:1', nt:'1Кор 15:13–16:24 / 2Кор 1:1–7:12', w:'Пс 79:19–94:6', c:[2993,3111,2874] },
+        { day:75, ot:'1Пар 29:2–30 / 2Пар 1:1–6:18', nt:'2Кор 7:13–13:13 / Гал 1:1–3:2', w:'Пс 94:7–106:14', c:[3014,3109,2900] },
+        { day:76, ot:'2Пар 6:19–11:16', nt:'Гал 3:3–6:18 / Еф 1:1–5:29', w:'Пс 106:15–118:88', c:[2993,3116,2877] },
+        { day:77, ot:'2Пар 11:17–18:26', nt:'Еф 5:30–6:24 / Флп 1:1–4:23 / Кол 1:1–3:19', w:'Пс 118:89–138:16', c:[3024,3104,2897] },
+        { day:78, ot:'2Пар 18:27–24:17', nt:'Кол 3:20–4:18 / 1Фес 1:1–5:28 / 2Фес 1:1–3:18 / 1Тим 1:1–3:5', w:'Пс 138:17–150:6 / Прит 1:1–4:5', c:[2984,3112,2869] },
+        { day:79, ot:'2Пар 24:18–29:32', nt:'1Тим 3:6–6:21 / 2Тим 1:1–4:22 / Тит 1:1–3:15 / Флм 1:1–14', w:'Прит 4:6–13:7', c:[3022,3102,2892] },
+        { day:80, ot:'2Пар 29:33–34:16', nt:'Флм 1:15–24 / Евр 1:1–10:14', w:'Прит 13:8–22:9', c:[3007,3116,2887] },
+        { day:81, ot:'2Пар 34:17–36:23 / Ездр 1:1–4:5', nt:'Евр 10:15–13:25 / Откр 1:1–3:11', w:'Прит 22:10–30:8', c:[3001,3107,2888] },
+        { day:82, ot:'Ездр 4:6–9:10', nt:'Откр 3:12–12:9', w:'Прит 30:9–31:31 / Еккл 1:1–7:6', c:[2997,3102,2881] },
+        { day:83, ot:'Ездр 9:11–10:44 / Неем 1:1–5:10', nt:'Откр 12:10–20:4', w:'Еккл 7:7–12:14 / Песн 1:1–4:16', c:[3002,3115,2872] },
+        { day:84, ot:'Неем 5:11–10:3', nt:'Откр 20:5–22:21 / Мат 1:1–5:35', w:'Песн 5:1–8:14 / Иов 1:1–6:20', c:[3020,3103,2894] },
+        { day:85, ot:'Неем 10:4–13:31 / Есф 1:1–2:3', nt:'Мат 5:36–10:41', w:'Иов 6:21–15:31', c:[3023,3113,2891] },
+        { day:86, ot:'Есф 2:4–9:4', nt:'Мат 10:42–15:26', w:'Иов 15:32–26:4', c:[2986,3109,2883] },
+        { day:87, ot:'Есф 9:5–10:3 / Ис 1:1–6:11', nt:'Мат 15:27–21:14', w:'Иов 26:5–34:23', c:[3021,3110,2881] },
+        { day:88, ot:'Ис 6:12–14:15', nt:'Мат 21:15–25:39', w:'Иов 34:24–42:17 / Пс 1:1–2', c:[2996,3111,2895] },
+        { day:89, ot:'Ис 14:16–24:9', nt:'Мат 25:40–28:20 / Мар 1:1–40', w:'Пс 1:3–17:40', c:[3008,3107,2879] },
+        { day:90, ot:'Ис 24:10–31:4', nt:'Мар 1:41–6:44', w:'Пс 17:41–32:6', c:[3016,3105,2884] },
+        { day:91, ot:'Ис 31:5–38:16', nt:'Мар 6:45–11:2', w:'Пс 32:7–43:12', c:[2982,3105,2884] },
+        { day:92, ot:'Ис 38:17–44:28', nt:'Мар 11:3–15:14', w:'Пс 43:13–58:10', c:[3022,3121,2891] },
+        { day:93, ot:'Ис 45:1–52:4', nt:'Мар 15:15–16:20 / Лук 1:1–4:5', w:'Пс 58:11–71:15', c:[3007,3112,2868] },
+        { day:94, ot:'Ис 52:5–60:17', nt:'Лук 4:6–8:3', w:'Пс 71:16–82:16', c:[2986,3103,2902] },
+        { day:95, ot:'Ис 60:18–66:24 / Иер 1:1–2:11', nt:'Лук 8:4–11:18', w:'Пс 82:17–98:2', c:[3026,3113,2882] },
+        { day:96, ot:'Иер 2:12–6:30', nt:'Лук 11:19–15:18', w:'Пс 98:3–107:14', c:[3001,3101,2881] },
+        { day:97, ot:'Иер 7:1–12:9', nt:'Лук 15:19–20:27', w:'Пс 108:1–118:135', c:[2998,3103,2891] },
+        { day:98, ot:'Иер 12:10–18:8', nt:'Лук 20:28–24:31', w:'Пс 118:136–141:4', c:[3012,3126,2887] },
+        { day:99, ot:'Иер 18:9–23:38', nt:'Лук 24:32–53 / Ин 1:1–5:13', w:'Пс 141:5–150:6 / Прит 1:1–5:18', c:[2999,3103,2875] },
+        { day:100, ot:'Иер 23:39–29:20', nt:'Ин 5:14–8:38', w:'Прит 5:19–14:28', c:[3002,3113,2891] },
+        { day:101, ot:'Иер 29:21–33:12', nt:'Ин 8:39–12:37', w:'Прит 14:29–23:18', c:[3009,3105,2879] },
+        { day:102, ot:'Иер 33:13–38:16', nt:'Ин 12:38–18:11', w:'Прит 23:19–31:14', c:[3000,3109,2884] },
+        { day:103, ot:'Иер 38:17–44:20', nt:'Ин 18:12–21:25 / Деян 1:1–2:21', w:'Прит 31:15–31 / Еккл 1:1–8:7', c:[3022,3108,2877] },
+        { day:104, ot:'Иер 44:21–50:10', nt:'Деян 2:22–7:37', w:'Еккл 8:8–12:14 / Песн 1:1–6:12', c:[3002,3109,2892] },
+        { day:105, ot:'Иер 50:11–52:34 / Плач 1:1–10', nt:'Деян 7:38–12:6', w:'Песн 7:1–8:14 / Иов 1:1–8:7', c:[3009,3114,2886] },
+        { day:106, ot:'Плач 1:11–5:22 / Иез 1:1–3:2', nt:'Деян 12:7–17:3', w:'Иов 8:8–17:12', c:[2992,3107,2887] },
+        { day:107, ot:'Иез 3:3–9:9', nt:'Деян 17:4–21:35', w:'Иов 17:13–28:8', c:[3033,3108,2887] },
+        { day:108, ot:'Иез 9:10–16:7', nt:'Деян 21:36–27:15', w:'Иов 28:9–36:9', c:[3004,3111,2892] },
+        { day:109, ot:'Иез 16:8–20:11', nt:'Деян 27:16–28:31 / Иак 1:1–5:20 / 1Пет 1:1–25', w:'Иов 36:10–42:17 / Пс 1:1–5:6', c:[2984,3105,2878] },
+        { day:110, ot:'Иез 20:12–23:43', nt:'1Пет 2:1–5:14 / 2Пет 1:1–3:18 / 1Ин 1:1–2:28', w:'Пс 5:7–20:3', c:[3019,3108,2880] },
+        { day:111, ot:'Иез 23:44–29:10', nt:'1Ин 2:29–5:21 / 2Ин 1:1–13 / 3Ин 1:1–15 / Иуд 1:1–25 / Рим 1:1–3:7', w:'Пс 20:4–34:4', c:[2993,3117,2898] },
+        { day:112, ot:'Иез 29:11–34:13', nt:'Рим 3:8–10:11', w:'Пс 34:5–45:6', c:[3007,3098,2883] },
+        { day:113, ot:'Иез 34:14–39:13', nt:'Рим 10:12–16:24 / 1Кор 1:1–2:8', w:'Пс 45:7–61:7', c:[3014,3111,2881] },
+        { day:114, ot:'Иез 39:14–43:19', nt:'1Кор 2:9–10:25', w:'Пс 61:8–73:7', c:[3000,3116,2880] },
+        { day:115, ot:'Иез 43:20–48:15', nt:'1Кор 10:26–16:24 / 2Кор 1:1–4', w:'Пс 73:8–85:10', c:[3019,3113,2881] },
+        { day:116, ot:'Иез 48:16–35 / Дан 1:1–4:15', nt:'2Кор 1:5–10:14', w:'Пс 85:11–101:16', c:[3005,3090,2896] },
+        { day:117, ot:'Дан 4:16–8:15', nt:'2Кор 10:15–13:13 / Гал 1:1–5:12', w:'Пс 101:17–109:7', c:[2997,3111,2879] },
+        { day:118, ot:'Дан 8:16–12:13 / Ос 1:1–9', nt:'Гал 5:13–6:18 / Еф 1:1–6:24 / Флп 1:1–2:9', w:'Пс 110:1–119:5', c:[2996,3121,2886] },
+        { day:119, ot:'Ос 1:10–12:10', nt:'Флп 2:10–4:23 / Кол 1:1–4:18 / 1Фес 1:1–3:4', w:'Пс 119:6–144:1', c:[3011,3109,2888] },
+        { day:120, ot:'Ос 12:11–14:10 / Иоил 1:1–3:21 / Ам 1:1–4:8', nt:'1Фес 3:5–5:28 / 2Фес 1:1–3:18 / 1Тим 1:1–6:16', w:'Пс 144:2–150:6 / Прит 1:1–6:35', c:[3020,3116,2888] },
+        { day:121, ot:'Ам 4:9–9:15 / Авд 1:1–21 / Ион 1:1–3:6', nt:'1Тим 6:17–21 / 2Тим 1:1–4:22 / Тит 1:1–3:15 / Флм 1:1–24 / Евр 1:1–4:2', w:'Прит 7:1–16:7', c:[2989,3085,2884] },
+        { day:122, ot:'Ион 3:7–4:11 / Мих 1:1–7:20 / Наум 1:1–2:13', nt:'Евр 4:3–11:40', w:'Прит 16:8–24:22', c:[3020,3111,2880] },
+        { day:123, ot:'Наум 3:1–19 / Авв 1:1–3:19 / Соф 1:1–3:20 / Агг 1:1–2:11', nt:'Евр 12:1–13:25 / Откр 1:1–6:9', w:'Прит 24:23–31:31 / Еккл 1:1–2:1', c:[3007,3128,2895] },
+        { day:124, ot:'Агг 2:12–23 / Зах 1:1–9:14', nt:'Откр 6:10–14:18', w:'Еккл 2:2–9:9', c:[3003,3116,2895] },
+        { day:125, ot:'Зах 9:15–14:21 / Мал 1:1–4:6', nt:'Откр 14:19–22:21', w:'Еккл 9:10–12:14 / Песн 1:1–8:14', c:[3054,3218,2890] }
       ];
+      function parsePlanLine125(str) {
+        const out = [];
+        String(str).split(' / ').forEach((s) => {
+          const m = /^(\S+) (\d+):(\d+)(?:–(?:(\d+):)?(\d+))?$/.exec(s.trim());
+          if (!m) return;
+          const b = PLAN125_ABBR[m[1]];
+          if (!b) return;
+          const c1 = +m[2], v1 = +m[3];
+          out.push([b, c1, v1, b, m[4] ? +m[4] : c1, m[5] ? +m[5] : v1]);
+        });
+        return out;
+      }
 
       const READING_PLAN_20 = [
         { day:1, p:[['Быт',1,1,'Быт',17,20],['Быт',17,20,'Быт',28,15],['Быт',28,15,'Быт',39,16],['Быт',39,16,'Быт',50,19]], ml:'Быт. 1:1 – 50:19', sub:'4 подхода: 1:1 • 17:20 • 28:15 • 39:16' },
@@ -1088,7 +1270,7 @@
       let READING_PLAN_365_COMBO = [];
       let yearlyPlansBuilt = false;
 
-      let booksOrder = [], booksNames = {}, bibleData = {};
+      let booksOrder = [], booksNames = {}, bibleData = {}, bibleLens = null;
       // Классический синодальный порядок Нового Завета: Евангелия, Деяния, соборные послания, послания Павла, Откровение.
       const CANON_NT_IDS = [470, 480, 490, 500, 510, 660, 670, 680, 690, 700, 710, 720, 520, 530, 540, 550, 560, 570, 580, 590, 600, 610, 620, 630, 640, 650, 730];
       function canonicalBookOrder(ids) {
@@ -1101,7 +1283,7 @@
       let bookChaptersSorted = {}, chapterVersesSorted = {};
       let verseWordsCache = new Map();
 
-      let planActive = false, planType = '35', planModalTab = '35', planDayNum = 0;
+      let planActive = false, planType = '125', planModalTab = '125', planDayNum = 0;
       let planSections = [], planActiveSectionId = '';
 
       let currentBook = 10, currentChapter = 1, currentVerse = 1;
@@ -1169,7 +1351,7 @@
 
       const elPlanModalBackdrop = document.getElementById('plan-modal-backdrop');
       const elPlanDaysList = document.getElementById('plan-days-list');
-      const elPlanTab35 = document.getElementById('plan-tab-35');
+      const elPlanTab125 = document.getElementById('plan-tab-125');
       const elPlanTab20 = document.getElementById('plan-tab-20');
       const elPlanTab365s = document.getElementById('plan-tab-365s');
       const elPlanTab365c = document.getElementById('plan-tab-365c');
@@ -1227,6 +1409,18 @@
       }
 
       function cleanVerseHtml(raw) { return escapeHtml(cleanPlainText(raw)); }
+
+      // Длина стиха «как в исходном файле» (с разметкой): от неё зависят границы годовых и своих графиков.
+      // В облегчённом bible.json разметки нет, поэтому исходные длины лежат в bible.json отдельно (lens).
+      function verseRawLen(b, c, v) {
+        const lens = bibleLens && bibleLens[b] && bibleLens[b][c];
+        if (lens) {
+          const list = chapterVersesSorted[b] && chapterVersesSorted[b][c];
+          const i = list ? list.indexOf(v) : -1;
+          if (i >= 0 && lens[i] !== undefined) return lens[i];
+        }
+        return String((bibleData[b] && bibleData[b][c] && bibleData[b][c][v]) || '').length;
+      }
 
       function splitIntoWords(raw) {
         const clean = cleanPlainText(raw);
@@ -1329,8 +1523,7 @@
             let chLen = 0;
             for (let vi = 0; vi < vList.length; vi++) {
               const v = vList[vi];
-              const raw = String((bibleData[b] && bibleData[b][c] && bibleData[b][c][v]) ? bibleData[b][c][v] : '');
-              const len = Math.max(12, raw.length);
+              const len = Math.max(12, verseRawLen(b, c, v));
               chLen += len;
               if (b >= 470) ntVerses.push({ b, c, v, weight: len });
             }
@@ -1416,11 +1609,11 @@
       /* ===== ОТМЕТКИ О ПРОЧТЕНИИ (localStorage, работают офлайн) ===== */
       const MARKS_KEY = 'bible-rst-marks-v1';
       const STATE_KEY = 'bible-rst-state-v1';
-      const PLAN_TOTAL_DAYS = { '35': 35, '20': 20, '365s': 365, '365c': 365 };
-      const PLAN_TITLES = { '35': '35 дней', '20': '20 дней', '365s': 'Год (прямой)', '365c': 'Год (ВЗ + НЗ)' };
-      const PLAN_MARK_IDS = { '35': ['p1', 'p2', 'wisdom'], '20': ['p1', 'p2', 'p3', 'p4'], '365s': ['day'], '365c': ['ot', 'nt'] };
+      const PLAN_TOTAL_DAYS = { '125': 125, '20': 20, '365s': 365, '365c': 365 };
+      const PLAN_TITLES = { '125': '125 дней', '20': '20 дней', '365s': 'Год (прямой)', '365c': 'Год (ВЗ + НЗ)' };
+      const PLAN_MARK_IDS = { '125': ['ot', 'nt', 'wisdom'], '20': ['p1', 'p2', 'p3', 'p4'], '365s': ['day'], '365c': ['ot', 'nt'] };
       const PLAN_MARK_SHORT = {
-        '35': { p1: 'Подх. 1', p2: 'Подх. 2', wisdom: 'Мудр.' },
+        '125': { ot: 'ВЗ', nt: 'НЗ', wisdom: 'Мудр.' },
         '20': { p1: 'Подх. 1', p2: 'Подх. 2', p3: 'Подх. 3', p4: 'Подх. 4' },
         '365c': { ot: 'ВЗ', nt: 'НЗ' }
       };
@@ -1744,7 +1937,7 @@
         books.forEach((b) => {
           (bookChaptersSorted[b] || []).forEach((c) => {
             ((chapterVersesSorted[b] && chapterVersesSorted[b][c]) || []).forEach((v) => {
-              units.push({ b, c, v, w: Math.max(12, String(bibleData[b][c][v] || '').length) });
+              units.push({ b, c, v, w: Math.max(12, verseRawLen(b, c, v)) });
             });
           });
         });
@@ -1845,7 +2038,7 @@
         delete marks[type];
         saveCustomPlans(); saveMarks();
         planFooterMode = '';
-        planModalTab = '35';
+        planModalTab = '125';
         renderPlanDaysList();
       }
 
@@ -2002,7 +2195,7 @@
           const sec = planSections[i];
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'section-pill' + (sec.isWisdom ? ' wisdom-pill' : '') + (sec.id === planActiveSectionId ? ' active' : '');
+          btn.className = 'section-pill' + (sec.isWisdom ? ' wisdom-pill' : '') + (sec.pill ? ' ' + sec.pill : '') + (sec.id === planActiveSectionId ? ' active' : '');
           btn.textContent = sectionPillText(sec);
           btn.addEventListener('click', () => selectPlanSection(sec.id));
           elPlanSectionBar.appendChild(btn);
@@ -2023,21 +2216,20 @@
       function activatePlanDay(type, dayNum) {
         if (type === '365s' || type === '365c') ensureYearlyPlans();
         const sections = [];
-        if (type === '35') {
-          const entry = READING_PLAN_35.find((d) => d.day === dayNum);
+        if (type === '125') {
+          const entry = READING_PLAN_125.find((d) => d.day === dayNum);
           if (!entry) return;
-          const mainSeq = booksOrder.filter((b) => !WISDOM_BOOK_IDS.includes(b));
-          const wisSeq = WISDOM_BOOK_IDS.filter((b) => booksOrder.includes(b));
-          const rP1 = buildLineRangeData(mainSeq, STD_BOOK_IDS[entry.p1[0]], entry.p1[1], entry.p1[2], STD_BOOK_IDS[entry.p1[3]], entry.p1[4], entry.p1[5], false);
-          const rP2 = buildLineRangeData(mainSeq, STD_BOOK_IDS[entry.p2[0]], entry.p2[1], entry.p2[2], STD_BOOK_IDS[entry.p2[3]], entry.p2[4], entry.p2[5], false);
-          const rAllMain = buildLineRangeData(mainSeq, STD_BOOK_IDS[entry.p1[0]], entry.p1[1], entry.p1[2], STD_BOOK_IDS[entry.p2[3]], entry.p2[4], entry.p2[5], false);
-          const rWis = buildLineRangeData(wisSeq, STD_BOOK_IDS[entry.w[0]], entry.w[1], entry.w[2], STD_BOOK_IDS[entry.w[3]], entry.w[4], entry.w[5], true);
-          const mainBounds = new Map();
-          mainBounds.set(STD_BOOK_IDS[entry.p2[0]] + '_' + entry.p2[1] + '_' + entry.p2[2], 'ПОДХОД 2');
-          sections.push({ id:'p1', label:'Подход 1', isWisdom:false, rangeData:rP1, subBoundaries:new Map(), markIds:['p1'] });
-          sections.push({ id:'p2', label:'Подход 2', isWisdom:false, rangeData:rP2, subBoundaries:new Map(), markIds:['p2'] });
-          sections.push({ id:'all_main', label:'Вся осн.', isWisdom:false, rangeData:rAllMain, subBoundaries:mainBounds, markIds:['p1','p2'] });
-          sections.push({ id:'wisdom', label:'Мудрость', isWisdom:true, rangeData:rWis, subBoundaries:new Map(), markIds:['wisdom'] });
+          const WIS = WISDOM_BOOK_IDS.filter((b) => booksOrder.includes(b));
+          const seqs = { ot: booksOrder.filter((b) => b < 470 && !WIS.includes(b)), nt: booksOrder.filter((b) => b >= 470), wisdom: WIS };
+          [['ot', 'Ветхий Завет', false, '', entry.ot], ['nt', 'Новый Завет', true, '', entry.nt], ['wisdom', 'Мудрость', false, 'poetry-pill', entry.w]].forEach((ln) => {
+            const segs = parsePlanLine125(ln[4]);
+            if (!segs.length) return;
+            const first = segs[0], last = segs[segs.length - 1];
+            const rd = buildLineRangeData(seqs[ln[0]], first[0], first[1], first[2], last[3], last[4], last[5], true);
+            const bounds = new Map();
+            segs.slice(1).forEach((sg) => bounds.set(sg[0] + '_' + sg[1] + '_' + sg[2], String(booksNames[sg[0]] || '').toUpperCase()));
+            sections.push({ id: ln[0], label: ln[1], isWisdom: ln[2], pill: ln[3], rangeData: rd, subBoundaries: bounds, markIds: [ln[0]] });
+          });
         } else if (type === '20') {
           const entry = READING_PLAN_20.find((d) => d.day === dayNum);
           if (!entry) return;
@@ -2112,23 +2304,23 @@
       }
 
       function renderPlanDaysList() {
-        if (isCustomType(planModalTab) && !getCustomPlan(planModalTab)) planModalTab = '35';
+        if (isCustomType(planModalTab) && !getCustomPlan(planModalTab)) planModalTab = '125';
         renderCustomTabs();
-        elPlanTab35.classList.toggle('active', planModalTab === '35');
+        elPlanTab125.classList.toggle('active', planModalTab === '125');
         elPlanTab20.classList.toggle('active', planModalTab === '20');
         elPlanTab365s.classList.toggle('active', planModalTab === '365s');
         elPlanTab365c.classList.toggle('active', planModalTab === '365c');
         const isYearly = (planModalTab === '365s' || planModalTab === '365c');
         if (isYearly) ensureYearlyPlans();
         const customTab = isCustomType(planModalTab);
-        const showJump = isYearly || (customTab && planTotalDays(planModalTab) > 40);
+        const showJump = isYearly || planTotalDays(planModalTab) > 40;
         elPlanJumpRow.style.display = showJump ? 'flex' : 'none';
         if (showJump) { const mx = planTotalDays(planModalTab); elPlanJumpInput.max = String(mx); elPlanJumpInput.placeholder = '1 – ' + mx; elPlanJumpInput.value = ''; }
         elPlanDaysList.innerHTML = '';
         planFooterMode = '';
 
         const frag = document.createDocumentFragment();
-        let list = READING_PLAN_35;
+        let list = READING_PLAN_125;
         if (planModalTab === '20') list = READING_PLAN_20;
         else if (planModalTab === '365s') list = READING_PLAN_365_STRAIGHT;
         else if (planModalTab === '365c') list = READING_PLAN_365_COMBO;
@@ -2143,9 +2335,14 @@
           card.dataset.day = String(item.day);
           const main = document.createElement('button');
           main.type = 'button'; main.className = 'plan-day-main';
-          const dayStr = (isYearly || customTab) ? String(item.day) : String(item.day).padStart(2, '0');
-          if (planModalTab === '35') {
-            main.innerHTML = '<div class="plan-day-num"><span>ДЕНЬ</span><span>' + dayStr + '</span></div><div class="plan-day-info"><div class="plan-line-row"><span class="plan-line-badge">Осн.</span>' + escapeHtml(item.ml) + '</div><div class="plan-line-row wisdom"><span class="plan-line-badge">Мудр.</span>' + escapeHtml(item.wl) + '</div></div>';
+          const dayStr = (isYearly || customTab || planModalTab === '125') ? String(item.day) : String(item.day).padStart(2, '0');
+          if (planModalTab === '125') {
+            const fmtW = (x) => Number(x).toLocaleString('ru-RU');
+            main.innerHTML = '<div class="plan-day-num"><span>ДЕНЬ</span><span>' + dayStr + '</span></div><div class="plan-day-info">' +
+              '<div class="plan-line-row wrap"><span class="plan-line-badge">ВЗ</span>' + escapeHtml(item.ot) + '</div>' +
+              '<div class="plan-line-row nt wrap"><span class="plan-line-badge">НЗ</span>' + escapeHtml(item.nt) + '</div>' +
+              '<div class="plan-line-row wisdom wrap"><span class="plan-line-badge">Мудр.</span>' + escapeHtml(item.w) + '</div>' +
+              '<div class="plan-line-row sub">' + item.c.map(fmtW).join(' · ') + ' слов</div></div>';
           } else if (planModalTab === '20') {
             main.innerHTML = '<div class="plan-day-num"><span>ДЕНЬ</span><span>' + dayStr + '</span></div><div class="plan-day-info"><div class="plan-line-row">' + escapeHtml(item.ml) + '</div><div class="plan-line-row sub">' + escapeHtml(item.sub) + '</div></div>';
           } else if (customTab) {
@@ -3016,7 +3213,7 @@
       elPlanCloseBtn.addEventListener('click', closePlanModal);
       elPlanExitBtn.addEventListener('click', deactivatePlanMode);
       elPlanModalBackdrop.addEventListener('click', (e) => { if (e.target === elPlanModalBackdrop) closePlanModal(); });
-      elPlanTab35.addEventListener('click', () => { planModalTab = '35'; renderPlanDaysList(); });
+      elPlanTab125.addEventListener('click', () => { planModalTab = '125'; renderPlanDaysList(); });
       elPlanTab20.addEventListener('click', () => { planModalTab = '20'; renderPlanDaysList(); });
       elPlanTab365s.addEventListener('click', () => { planModalTab = '365s'; renderPlanDaysList(); });
       elPlanTab365c.addEventListener('click', () => { planModalTab = '365c'; renderPlanDaysList(); });
@@ -3069,17 +3266,58 @@
       window.addEventListener('resize', handleResizeOrRotate);
       window.addEventListener('orientationchange', () => setTimeout(handleResizeOrRotate, 150));
 
+      const BIBLE_EXPECTED_BYTES = 6373339;
+      const DATA_CACHE_NAME = 'bible-rst-data-v1';
+      // Текст Библии: сначала из сохранённой копии (мгновенно и офлайн); если её нет — одна загрузка с процентами.
+      async function loadBibleData() {
+        try {
+          if (window.caches && caches.match) {
+            const hit = await caches.match('./bible.json');
+            if (hit) { elLoaderText.textContent = 'Открываю сохранённую копию…'; return await hit.json(); }
+          }
+        } catch (e) {}
+        elLoaderText.textContent = 'Загрузка Писания… (первый запуск, нужен интернет)';
+        const resp = await fetch('./bible.json');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        let buf;
+        if (resp.body && resp.body.getReader) {
+          const reader = resp.body.getReader(), chunks = [];
+          let got = 0;
+          for (;;) {
+            const r = await reader.read();
+            if (r.done) break;
+            chunks.push(r.value); got += r.value.length;
+            if (window.__bootPing) window.__bootPing();
+            const pct = Math.min(99, Math.floor((got / BIBLE_EXPECTED_BYTES) * 100));
+            elLoaderText.textContent = 'Загрузка Писания… ' + pct + '% (' + (got / 1048576).toFixed(1) + ' МБ)';
+          }
+          buf = new Uint8Array(got);
+          let off = 0;
+          chunks.forEach((ch) => { buf.set(ch, off); off += ch.length; });
+        } else {
+          buf = new Uint8Array(await resp.arrayBuffer());
+        }
+        elLoaderText.textContent = 'Обработка…';
+        const data = JSON.parse(new TextDecoder('utf-8').decode(buf));
+        try {
+          if (window.caches) {
+            const dc = await caches.open(DATA_CACHE_NAME);
+            await dc.put('./bible.json', new Response(buf, { headers: { 'Content-Type': 'application/json' } }));
+          }
+        } catch (e) {}
+        return data;
+      }
+
       async function init() {
         syncViewportLayout();
         buildIosSpeedRuler();
         updatePlanButtonUI();
         try {
-          const resp = await fetch('./bible.json');
-          if (!resp.ok) throw new Error('HTTP ' + resp.status);
-          const data = await resp.json();
+          const data = await loadBibleData();
           booksOrder = canonicalBookOrder((data.order || []).map(Number).sort((a, z) => a - z));
           booksNames = data.books || {};
           bibleData = data.verses || {};
+          bibleLens = data.lens || null;
           buildNavigationIndex();
           loadCustomPlans();
           loadMarks();
@@ -3090,13 +3328,16 @@
           elLoader.style.display = 'none';
           refreshView();
           centerCamera(true);
+          window.__bibleBooted = true;
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js').catch(() => {});
           }
           // просим браузер не вычищать локальные данные (отметки, позиция) при нехватке места
           if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         } catch (err) {
-          elLoaderText.textContent = 'Ошибка загрузки bible.json: ' + (err.message || err);
+          elLoader.style.display = '';
+          elLoaderText.textContent = 'Ошибка запуска: ' + ((err && err.message) || err);
+          if (window.__showBootError) window.__showBootError('init', err);
         }
       }
 
