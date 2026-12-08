@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <script type="text/javascript" src="https://me.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=unc2RfIda3LYVrWSpPPut-9_EWDp0frSt33WJao8JfCRIGspJogw9HxBhdh0MJY7SmXKysCLNWYvFXbbgxxhXdaQWCmLxaGTOiXqSeIdeo6a0LGLSkqIrLjNon5q5LY9lQrIgI1wEDC2lxFtX26f5-tTHhghFy1QM_ZhUbmVIwD8VAqDn9stOzPginQ7FDIzC3HzSkF_L9eKxAiNRZ8h1HHOX-fio6EfDXwD_ddXGTsi6TvFmT6t7CPoi5kOl8OEMPqpY1CjmhIrcaJKBhxn83B59oUFP_qNxqyasLWNzMERoI2f_akrS3IAXv-5rF3G36x-NDQyheYqzMqVfqHQNO_kkrSIXGLNbIqmqfD4KDfvR-BuBQUxGw7Y1PZ00FTdsz4e59Er3CsLBbvIJg3rm-vFnqjiOSu_pzr6qV0r5D3af-HRAiKOk6AnA-k1FgM8PI7kY0kj7syIbd9jCwQ_DugElkWH31lKaRecPRhrMMarZpUE7NQebDSsVHI8_9MGa6W7EQv9cpWWBP-FTXmdta2tQ2YYOaQN1egxXf5cM4-eoTSpyNFfxGSZjLhUcFRTm7KKlH_7t5RDYhd_G0V26uW6uQ1gu4HJTNhg0piMYI9DE39JUBjg4AHFzQRM3B2huRTpxHdX9t_aU5jVNj6ysDMXwu2QbvS7TYwmW01P8Sc3V2DZyaC77a-y1HR629aIquB1u1GxsArgc67kHptANfw6KXCzmyD109eey6bw00MDvAzrEz-swoQAaZ9Y0mFZDhhKUxJMePoEz5a30VuBEkpYVrb_L8bZ65V9UyQ5ZK1UwAfbOliXWhhQcJPlffNGWMT0x0ozc-ZbZhYKr7mfkyQV7JUaMNLWdkP3GU4rVX2KqUgWLK6y-gekz9fVDLp17pH6lzoVVDqe1KxXHVTPXw" charset="UTF-8"></script><script>
+  <script>
   /* Экран диагностики: если приложение не запустилось (ошибка JS или завис запуск), вместо чёрного экрана
      показываем причину и кнопки «Перезапустить» / «Сбросить кэш приложения». Отметки и свои графики при сбросе не удаляются. */
   (function () {
@@ -83,6 +83,19 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <title>Библия RST+ Скорочтение</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #121417; }
+    #loader { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #121417; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; z-index: 100; color: #E6E1DA; text-align: center; font: 15px -apple-system, system-ui, sans-serif; }
+    .spinner { width: 34px; height: 34px; border: 3px solid #2A2F37; border-top-color: #D4A359; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div class="spinner"></div>
+    <div id="loader-text">Загрузка Писания RST+...</div>
+  </div>
+  <!-- основной CSS идёт после экрана загрузки: заставка рисуется сразу, не дожидаясь ~60 КБ стилей -->
   <style>
     :root {
       --bg: #121417;
@@ -881,12 +894,6 @@
     .spinner { width: 34px; height: 34px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
-</head>
-<body>
-  <div id="loader">
-    <div class="spinner"></div>
-    <div id="loader-text">Загрузка Писания RST+...</div>
-  </div>
 
   <div id="app">
     <header id="top-bar">
@@ -3269,13 +3276,7 @@
       const BIBLE_EXPECTED_BYTES = 6373339;
       const DATA_CACHE_NAME = 'bible-rst-data-v1';
       // Текст Библии: сначала из сохранённой копии (мгновенно и офлайн); если её нет — одна загрузка с процентами.
-      async function loadBibleData() {
-        try {
-          if (window.caches && caches.match) {
-            const hit = await caches.match('./bible.json');
-            if (hit) { elLoaderText.textContent = 'Открываю сохранённую копию…'; return await hit.json(); }
-          }
-        } catch (e) {}
+      async function loadSingleBible() {
         elLoaderText.textContent = 'Загрузка Писания… (первый запуск, нужен интернет)';
         const resp = await fetch('./bible.json');
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -3306,6 +3307,97 @@
           }
         } catch (e) {}
         return data;
+      }
+
+      function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+      // Скачивание одного файла с таймаутом и повторами: «зависшее» соединение обрывается и пробуется заново.
+      async function fetchRetry(url, tries, timeoutMs) {
+        let lastErr = null;
+        for (let a = 1; a <= tries; a++) {
+          const ctl = ('AbortController' in window) ? new AbortController() : null;
+          const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : 0;
+          try {
+            const resp = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
+            if (!resp.ok) { const er = new Error('HTTP ' + resp.status + ' ' + url); er.status = resp.status; throw er; }
+            const buf = await resp.arrayBuffer();
+            clearTimeout(timer);
+            return buf;
+          } catch (e) {
+            clearTimeout(timer);
+            lastErr = e;
+            if (e && e.status === 404) throw e;
+            await sleep(Math.min(4000, 400 * a));
+          }
+        }
+        throw lastErr || new Error('fetch failed: ' + url);
+      }
+
+      // Библия по книгам (папка bible/): каждая скачанная книга сразу сохраняется в память приложения,
+      // поэтому при обрыве связи или закрытии приложения докачиваются только недостающие книги.
+      async function loadChunkedBible() {
+        let dc = null;
+        try { if (window.caches) dc = await caches.open(DATA_CACHE_NAME); } catch (e) {}
+        const getCached = async (url) => { try { if (!dc) return null; const r = await dc.match(url); return r ? await r.arrayBuffer() : null; } catch (e) { return null; } };
+        const putCache = async (url, buf) => { try { if (dc) await dc.put(url, new Response(buf, { headers: { 'Content-Type': 'application/json' } })); } catch (e) {} };
+        const dec = new TextDecoder('utf-8');
+        let idxBuf = await getCached('./bible/index.json');
+        const idxWasCached = !!idxBuf;
+        if (!idxBuf) idxBuf = await fetchRetry('./bible/index.json', 6, 30000);
+        const idx = JSON.parse(dec.decode(idxBuf));
+        if (!idxWasCached) await putCache('./bible/index.json', idxBuf);
+        const ids = (idx.order || []).map(String);
+        const sizes = idx.sizes || {};
+        const total = ids.reduce((s, id) => s + (sizes[id] || 0), 0) || BIBLE_EXPECTED_BYTES;
+        const parts = {};
+        let doneBytes = 0, doneBooks = 0;
+        const show = () => {
+          const pct = Math.min(99, Math.floor((doneBytes / total) * 100));
+          elLoaderText.textContent = 'Загрузка Писания… ' + pct + '% (' + (doneBytes / 1048576).toFixed(1) + ' МБ, книг ' + doneBooks + ' из ' + ids.length + ')';
+        };
+        const pending = [];
+        for (const id of ids) {
+          const buf = await getCached('./bible/' + id + '.json');
+          if (buf) {
+            try { parts[id] = JSON.parse(dec.decode(buf)); doneBytes += sizes[id] || buf.byteLength; doneBooks++; continue; } catch (e) {}
+          }
+          pending.push(id);
+        }
+        if (pending.length) { elLoaderText.textContent = 'Загрузка Писания… (первый запуск, нужен интернет)'; show(); }
+        let next = 0;
+        const worker = async () => {
+          while (next < pending.length) {
+            const id = pending[next++];
+            const buf = await fetchRetry('./bible/' + id + '.json', 8, 45000);
+            parts[id] = JSON.parse(dec.decode(buf));
+            await putCache('./bible/' + id + '.json', buf);
+            doneBytes += sizes[id] || buf.byteLength; doneBooks++;
+            if (window.__bootPing) window.__bootPing();
+            show();
+          }
+        };
+        await Promise.all([worker(), worker(), worker()]);
+        elLoaderText.textContent = 'Обработка…';
+        const data = { books: idx.books, order: idx.order, verses: {}, lens: {} };
+        ids.forEach((id) => { data.verses[id] = parts[id].verses; data.lens[id] = parts[id].lens; });
+        return data;
+      }
+
+      // Порядок: 1) готовая копия в памяти приложения (мгновенно, офлайн); 2) папка bible/ по книгам с докачкой;
+      // 3) запасной вариант — один файл bible.json (если папку bible/ не выложили).
+      async function loadBibleData() {
+        try {
+          if (window.caches && caches.match) {
+            const hit = await caches.match('./bible.json');
+            if (hit) { elLoaderText.textContent = 'Открываю сохранённую копию…'; return await hit.json(); }
+          }
+        } catch (e) {}
+        try {
+          return await loadChunkedBible();
+        } catch (e) {
+          if (!(e && e.status === 404)) throw e;
+        }
+        return await loadSingleBible();
       }
 
       async function init() {

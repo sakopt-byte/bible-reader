@@ -1,6 +1,6 @@
-const CACHE_NAME = 'bible-rst-pwa-v15';          // оболочка приложения (меняй номер при каждой выкладке)
+const CACHE_NAME = 'bible-rst-pwa-v16';          // оболочка приложения (меняй номер при каждой выкладке)
 const DATA_CACHE = 'bible-rst-data-v1';          // текст Библии: кладёт страница, при обновлениях приложения НЕ удаляется
-// без этих файлов приложение не откроется офлайн (bible.json сюда не входит — его скачивает и сохраняет сама страница)
+// без этих файлов приложение не откроется офлайн (текст Библии сюда не входит — его скачивает и сохраняет сама страница)
 const CORE = ['./', './index.html', './manifest.json'];
 const OPTIONAL = ['./icon.svg', './icon-180.png', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 
@@ -41,10 +41,10 @@ function refresh(href) {
   }).catch(() => null);
 }
 
-function fromNetwork(req, isBible) {
+function fromNetwork(req, isData) {
   return fetch(req).then((resp) => {
-    // bible.json сохраняет сама страница (в DATA_CACHE) — второй раз не дублируем
-    if (!isBible && resp && resp.status === 200 && resp.type === 'basic') {
+    // текст Библии сохраняет сама страница (в DATA_CACHE) — второй раз не дублируем
+    if (!isData && resp && resp.status === 200 && resp.type === 'basic') {
       const clone = resp.clone();
       caches.open(CACHE_NAME).then((c) => c.put(req, clone));
     }
@@ -54,16 +54,18 @@ function fromNetwork(req, isBible) {
 }
 
 // Открывается мгновенно из кэша и без интернета. Если интернет есть — тихо обновляет копию в фоне
-// (новая версия приложения появится при следующем запуске). bible.json в фоне не перекачивается.
+// (новая версия приложения появится при следующем запуске). Файлы с текстом Библии в фоне не перекачиваются.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  const isBible = url.pathname.endsWith('/bible.json');
+  const isData = url.pathname.endsWith('/bible.json') || url.pathname.indexOf('/bible/') !== -1;
   const cachedP = caches.match(req, { ignoreSearch: true });
-  if (!isBible) {
+  if (!isData) {
     event.waitUntil(cachedP.then((c) => (c ? refresh(url.href) : null)).catch(() => null));
   }
-  event.respondWith(cachedP.then((c) => c || fromNetwork(req, isBible)));
+  // если чтение кэша вдруг «подвисло» — через 4 секунды идём в сеть, а не оставляем пользователя с чёрным экраном
+  const guarded = Promise.race([cachedP.catch(() => undefined), new Promise((r) => setTimeout(() => r(undefined), 4000))]);
+  event.respondWith(guarded.then((c) => c || fromNetwork(req, isData)));
 });
